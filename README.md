@@ -81,6 +81,11 @@ The web search sends what is searched for, and as every request your internet ad
 A model that may act without asking can be misled by what it reads on web pages or gets from servers. Think twice before
 combining "Never ask" with Shizuku.
 
+## Contributors
+
+- [therealmomen](https://github.com/therealmomen): idea, decisions and testing
+- [Claude](https://claude.com/claude-code), an AI model by Anthropic: code, tests and texts, written with Claude Code
+
 ## License
 
 Free to use, but not open source: see [LICENSE](LICENSE). The licenses of everything inside of the app are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) and in
