@@ -1,0 +1,32 @@
+name: Something does not work
+description: Report a problem
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of LocalWits
+      description: In the app under Settings, at the end
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: Its name, and whether it is a GGUF or LiteRT file or belongs to a service
+  - type: textarea
+    id: problems
+    attributes:
+      label: Text from Settings > Problems
+      description: The app takes keys out, but please read it before you post it. It can contain parts of your chats.
