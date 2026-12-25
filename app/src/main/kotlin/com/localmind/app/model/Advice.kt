@@ -1,6 +1,5 @@
 package com.localmind.app.model
 
-import com.localmind.app.remote.isRemote
 import com.localmind.data.chat.Message
 import com.localmind.data.chat.ToolRecord
 import com.localmind.data.model.InstalledModel
@@ -12,7 +11,7 @@ data class PhoneAdvice(val largestFile: Long, val quick: InstalledModel?, val st
 private val CONTEXTS = listOf(32_768, 16_384, 8_192, 4_096, 2_048)
 
 fun adviceFor(models: List<InstalledModel>, largestFile: Long, memory: Long): PhoneAdvice {
-    val fitting = models.filter { !it.isRemote && it.sizeBytes + it.projectorBytes <= largestFile }
+    val fitting = models.filter { it.sizeBytes + it.projectorBytes <= largestFile }
     val strong = fitting.maxByOrNull { it.parameters }
     // Without its size per token, nobody knows what a longer context would take.
     val context = strong?.takeIf { it.contextBytesPerToken > 0 }?.let { model ->
@@ -21,11 +20,10 @@ fun adviceFor(models: List<InstalledModel>, largestFile: Long, memory: Long): Ph
     return PhoneAdvice(largestFile, fitting.minByOrNull { it.sizeBytes }, strong, context)
 }
 
-/** The next better model for a question that [current] cannot answer: first on the phone, and online only when the user allows that at all. */
-fun strongerModel(current: InstalledModel?, models: List<InstalledModel>, largestFile: Long, online: Boolean): InstalledModel? {
-    if (current == null || current.isRemote) return null
-    return models.filter { !it.isRemote && it.id != current.id && it.parameters > current.parameters * 3 / 2 && it.sizeBytes + it.projectorBytes <= largestFile }.minByOrNull { it.parameters }
-        ?: models.firstOrNull { it.isRemote }?.takeIf { online }
+/** The next better model for a question that [current] cannot answer. */
+fun strongerModel(current: InstalledModel?, models: List<InstalledModel>, largestFile: Long): InstalledModel? {
+    if (current == null) return null
+    return models.filter { it.id != current.id && it.parameters > current.parameters * 3 / 2 && it.sizeBytes + it.projectorBytes <= largestFile }.minByOrNull { it.parameters }
 }
 
 /** Whether a reply looks as if the question was too hard: an error, nothing but failed tools, or the user had to ask for it again. */

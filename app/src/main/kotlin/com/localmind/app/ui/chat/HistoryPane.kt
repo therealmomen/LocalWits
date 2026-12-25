@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.localmind.app.R
 import com.localmind.app.ui.components.EmptyState
-import com.localmind.app.ui.components.LaneIcon
 import com.localmind.app.ui.components.LargeTitleScaffold
 import com.localmind.app.ui.components.cardItemColors
 import com.localmind.app.ui.components.withoutBottom
@@ -82,7 +81,6 @@ internal fun HistoryPane(
                             overlineContent = {
                                 val time = DateUtils.getRelativeTimeSpanString(chat.updatedAt).toString()
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    LaneIcon(chat.online, Modifier.size(16.dp))
                                     Text(if (chat.pinned) stringResource(R.string.pinned_time, time) else time)
                                 }
                             },

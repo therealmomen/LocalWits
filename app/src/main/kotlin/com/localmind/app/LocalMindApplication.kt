@@ -27,6 +27,8 @@ class LocalMindApplication : Application() {
     @Inject lateinit var goals: Goals
     @Inject lateinit var goalDao: GoalDao
     @Inject lateinit var settings: SettingsRepository
+
+    @Inject lateinit var library: com.localmind.app.model.ModelLibrary
     @Inject lateinit var oldChats: OldChats
     @Inject lateinit var searchModel: SearchModel
     @Inject @AppScope lateinit var scope: CoroutineScope
@@ -37,6 +39,7 @@ class LocalMindApplication : Application() {
         attachments.cleanUp()
         thread { createdFiles.cleanUp() }
         searchModel.start()
+        scope.launch { library.removeServices() }
         scope.launch { settings.options.collect {
             PageNetwork.allowed = !it.privacy.localOnly
             Smoothness.wanted = it.smoothScreen

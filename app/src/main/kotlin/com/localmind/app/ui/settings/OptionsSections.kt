@@ -2,7 +2,6 @@ package com.localmind.app.ui.settings
 
 import com.localmind.app.ui.components.label
 import com.localmind.engine.ThinkingLevel
-import com.localmind.app.remote.isRemote
 import kotlinx.coroutines.flow.map
 import com.localmind.data.model.InstalledModel
 import com.localmind.app.model.ModelLibrary
@@ -51,7 +50,7 @@ import javax.inject.Inject
 @HiltViewModel
 class OptionsViewModel @Inject constructor(private val settings: SettingsRepository, private val server: ApiServer, library: ModelLibrary) : ViewModel() {
     /** Those on the phone. */
-    val models: StateFlow<List<InstalledModel>> = library.models.map { all -> all.filter { !it.isRemote } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val models: StateFlow<List<InstalledModel>> = library.models.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val options: StateFlow<AppOptions?> = settings.options.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val serverStatus: StateFlow<ServerStatus> = server.status
 
@@ -72,8 +71,7 @@ internal fun OptionsSections(viewModel: OptionsViewModel = hiltViewModel()) {
     val options = viewModel.options.collectAsStateWithLifecycle().value ?: return
 
     SectionTitle(R.string.voice)
-    SwitchItem(R.string.read_aloud_always, R.string.read_aloud_always_body, 0, 6, options.readAloud) { on -> viewModel.change { it.copy(readAloud = on) } }
-    SwitchItem(R.string.online_speech, R.string.online_speech_body, 1, 6, options.onlineSpeech) { on -> viewModel.change { it.copy(onlineSpeech = on) } }
+    SwitchItem(R.string.read_aloud_always, R.string.read_aloud_always_body, 0, 5, options.readAloud) { on -> viewModel.change { it.copy(readAloud = on) } }
     ChoiceCard(
         stringResource(R.string.talk_language), stringResource(R.string.talk_language_body), listOf("", "en", "ar"), options.talkLanguage,
         onSelect = { tag -> viewModel.change { it.copy(talkLanguage = tag) } },
@@ -89,7 +87,7 @@ internal fun OptionsSections(viewModel: OptionsViewModel = hiltViewModel()) {
         stringResource(R.string.talk_thoughts), stringResource(R.string.talk_thoughts_body), listOf(ThinkingLevel.OFF, ThinkingLevel.LOW, ThinkingLevel.MEDIUM, ThinkingLevel.HIGH), options.talkThinking,
         onSelect = { level -> viewModel.change { it.copy(talkThinking = level) } }, label = { stringResource(it.label) }, 4, 6,
     )
-    SwitchItem(R.string.talk_over, R.string.talk_over_body, 5, 6, options.talkOver) { on -> viewModel.change { it.copy(talkOver = on) } }
+    SwitchItem(R.string.talk_over, R.string.talk_over_body, 4, 5, options.talkOver) { on -> viewModel.change { it.copy(talkOver = on) } }
 
     SectionTitle(R.string.long_chats)
     SwitchItem(R.string.summarize_long, R.string.summarize_long_body, 0, 1, options.summarizeLongChats) { on -> viewModel.change { it.copy(summarizeLongChats = on) } }

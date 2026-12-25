@@ -1,6 +1,5 @@
 package com.localmind.app.ui.chat
 
-import com.localmind.app.ui.models.dollars
 import com.localmind.data.chat.ReplyTotals
 import android.os.PowerManager
 import androidx.compose.foundation.clickable
@@ -62,23 +61,18 @@ internal fun LiveStats(reply: ActiveReply) {
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val remote = stats.remote
             val readingPrompt = stats.replyTokens == 0
             val toRead = stats.promptTokens - stats.cachedTokens
             Text(
                 when {
                     reply.summarizing -> stringResource(R.string.summarizing)
                     reply.doing != null -> reply.doing
-                    remote != null && remote.pauseSeconds > 0 -> stringResource(R.string.limit_pause, remote.service, remote.pauseSeconds)
-                    readingPrompt && reply.service != null -> stringResource(R.string.waiting_for, reply.service)
                     readingPrompt -> stringResource(R.string.reading_prompt, stats.processedTokens, toRead)
-                    // Services tell the size of the context only at the end.
-                    reply.service != null && stats.promptTokens == 0 -> stringResource(R.string.speed_and_tokens, decimal(stats.replyTokensPerSecond), stats.replyTokens)
                     else -> stringResource(R.string.live_line, decimal(stats.replyTokensPerSecond), stats.replyTokens, stats.contextUsed * 100 / reply.contextSize)
                 },
                 style = MaterialTheme.typography.labelLarge,
             )
-            if (reply.service != null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator(
+            LinearProgressIndicator(
                 progress = {
                     if (readingPrompt) {
                         if (toRead > 0) stats.processedTokens.toFloat() / toRead else 0f
@@ -88,13 +82,7 @@ internal fun LiveStats(reply: ActiveReply) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (expanded && reply.service != null) {
-                // Nothing of this runs on the phone, so its processor and heat do not matter.
-                Line(R.string.stat_service, reply.service)
-                if (!readingPrompt) Line(R.string.stat_first_token, seconds(stats.firstTokenMillis))
-                Line(R.string.stat_time, seconds(stats.replyMillis))
-                TotalLines(reply.totals)
-            } else if (expanded) {
+            if (expanded) {
                 Line(R.string.stat_context, stringResource(R.string.of_total, stats.contextUsed.toString(), reply.contextSize.toString()))
                 Line(R.string.stat_prompt, speedAndTokens(stats.promptTokensPerSecond, stats.processedTokens))
                 Line(R.string.stat_cached, stats.cachedTokens.toString())
@@ -143,17 +131,10 @@ internal fun StatsSheet(stats: MessageStats, onDismiss: () -> Unit) {
             Text(stringResource(R.string.statistics), style = MaterialTheme.typography.headlineSmall)
             Line(R.string.stat_model, stats.model)
             val more = stats.more
-            val service = more?.service
-            if (service != null) {
-                Line(R.string.stat_service, service)
-                more.servedBy?.let { Line(R.string.stat_served_by, it) }
-            } else {
-                Line(R.string.stat_backend, processorText(stats.backend, stats.threads))
-            }
             Line(R.string.stat_reply, speedAndTokens(stats.replyTokensPerSecond, stats.replyTokens))
             Line(R.string.stat_time, seconds(stats.replyMillis))
             Line(R.string.stat_first_token, seconds(stats.firstTokenMillis))
-            if (service == null) {
+            run {
                 Line(R.string.stat_prompt, speedAndTokens(stats.promptTokensPerSecond, stats.promptTokens - stats.cachedTokens))
                 Line(R.string.stat_prompt_time, seconds(stats.promptMillis))
                 Line(R.string.stat_cached, stats.cachedTokens.toString())
@@ -161,7 +142,7 @@ internal fun StatsSheet(stats: MessageStats, onDismiss: () -> Unit) {
             Line(R.string.stat_context, stringResource(R.string.of_total, stats.contextUsed.toString(), stats.contextSize.toString()))
             if (stats.droppedMessages > 0) Line(R.string.stat_dropped, stats.droppedMessages.toString())
             if (more != null && more.guessedTokens > 0) Line(R.string.stat_guessed, more.guessedTokens.toString())
-            if (more != null && (service != null || more.rounds > 1)) TotalLines(more)
+            if (more != null && more.rounds > 1) TotalLines(more)
             Line(
                 R.string.stat_end,
                 stringResource(
@@ -183,15 +164,7 @@ private fun TotalLines(totals: ReplyTotals) {
     if (totals.rounds == 0) return
     if (totals.rounds > 1) Line(R.string.stat_rounds, totals.rounds.toString())
     Line(R.string.tokens_read, totals.promptTokens.toString())
-    if (totals.service == null) return Line(R.string.tokens_written, totals.replyTokens.toString())
-    if (totals.cachedTokens > 0) Line(R.string.tokens_cached, totals.cachedTokens.toString())
     Line(R.string.tokens_written, totals.replyTokens.toString())
-    if (totals.thinkingTokens > 0) Line(R.string.tokens_thinking, totals.thinkingTokens.toString())
-    val cost = totals.cost
-    Line(R.string.stat_cost, if (cost == null) stringResource(R.string.not_told) else (if (totals.costIsEstimate) "≈ " else "") + dollars(cost))
-    if (totals.waitedMillis > 0) Line(R.string.stat_waited, seconds(totals.waitedMillis))
-    totals.requestsLeft?.let { Line(R.string.stat_requests_left, left(it, totals.requestsLimit)) }
-    totals.tokensLeft?.let { Line(R.string.stat_tokens_left, left(it, totals.tokensLimit)) }
 }
 
 @Composable

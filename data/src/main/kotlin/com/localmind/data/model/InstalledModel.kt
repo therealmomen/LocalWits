@@ -53,6 +53,9 @@ internal class ThinkingLevelsConverter {
 
 @Dao
 interface ModelDao {
+    @Query("SELECT * FROM models")
+    suspend fun all(): List<InstalledModel>
+
     @Query("SELECT * FROM models ORDER BY name COLLATE NOCASE, id")
     fun observeAll(): Flow<List<InstalledModel>>
 

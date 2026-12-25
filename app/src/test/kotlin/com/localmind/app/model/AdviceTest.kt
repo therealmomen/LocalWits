@@ -16,10 +16,10 @@ class AdviceTest {
 
     @Test
     fun `a stronger model has to fit the phone`() {
-        assertEquals(middle, strongerModel(small, all, 7_000_000_000, online = true))
-        assertEquals(large, strongerModel(middle, all, 7_000_000_000, online = true))
-        assertNull(strongerModel(large, all, 7_000_000_000, online = true))
-        assertNull(strongerModel(null, all, 7_000_000_000, online = true))
+        assertEquals(middle, strongerModel(small, all, 7_000_000_000))
+        assertEquals(large, strongerModel(middle, all, 7_000_000_000))
+        assertNull(strongerModel(large, all, 7_000_000_000))
+        assertNull(strongerModel(null, all, 7_000_000_000))
     }
 
     @Test

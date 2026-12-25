@@ -1,7 +1,5 @@
 package com.localmind.app.model
 
-import com.localmind.app.privacy.LOCAL_ONLY
-import com.localmind.app.remote.isRemote
 import com.localmind.app.problems.Problems
 import android.content.Context
 import android.net.Uri
@@ -9,9 +7,6 @@ import android.os.Environment
 import android.provider.OpenableColumns
 import com.localmind.app.R
 import com.localmind.app.di.AppScope
-import com.localmind.app.remote.RemoteEngine
-import com.localmind.app.remote.RemoteInfo
-import com.localmind.app.remote.RemoteModel
 import com.localmind.data.SecretStore
 import com.localmind.data.model.Download
 import com.localmind.data.model.InstalledModel
@@ -74,9 +69,6 @@ class ModelLibrary @Inject constructor(
 
     fun projector(model: InstalledModel): File? = model.projectorFile?.let { File(folderOf(model), it) }
 
-    /** The description of a model of a service. */
-    fun remote(model: InstalledModel): RemoteModel? = if (model.isRemote) RemoteModel.read(file(model)) else null
-
     /** What the engine has stored for this model besides the file itself. */
     fun preparedBytes(model: InstalledModel): Long = engineFor(model.fileName)?.preparedBytes(file(model)) ?: 0
 
@@ -114,6 +106,12 @@ class ModelLibrary @Inject constructor(
         }
     }
 
+    /** Older versions could use models of online services. Their descriptions and keys are removed. */
+    suspend fun removeServices() = withContext(Dispatchers.IO) {
+        for (model in dao.all().filter { it.fileName.endsWith(".remote") }) delete(model)
+        for (name in secrets.names.value.filter { it.startsWith("api:") || it.startsWith("remote:") }) secrets[name] = null
+    }
+
     fun engineFor(fileName: String): Engine? {
         val extension = fileName.substringAfterLast('.', "").lowercase()
         return engines.find { extension in it.extensions }
@@ -121,35 +119,6 @@ class ModelLibrary @Inject constructor(
 
     /** Copies a model the user picked into the app's storage. */
     fun import(uri: Uri) = startImport { addModel(uri) }
-
-    /** Adds a model on another computer. */
-    suspend fun addRemote(url: String, model: RemoteInfo, key: String) = withContext(Dispatchers.IO) {
-        val (sees, contextSize) = model.sees to (model.contextSize ?: DEFAULT_REMOTE_CONTEXT)
-        val remote = RemoteModel(UUID.randomUUID().toString(), url, model.id, contextSize, sees, model.tools, RemoteModel.sharedKey(url), model.promptPrice, model.replyPrice)
-        if (key.isNotEmpty()) secrets[remote.secret] = key // or else the one that is there already
-        val file = unusedFile(ownFolder.apply { mkdirs() }, "${model.id.replace('/', '_').replace(':', '_')}.${RemoteModel.EXTENSION}")
-        file.writeText(remote.toJson())
-        dao.insert(
-            InstalledModel(
-                name = model.id.substringAfterLast('/'), fileName = file.name, sizeBytes = file.length(), architecture = "remote", quantization = "", parameters = 0,
-                contextLength = contextSize, contextBytesPerToken = 0, hasChatTemplate = true, supportsTools = model.tools, sees = sees,
-                thinkingLevels = emptyList(), addedAt = System.currentTimeMillis(),
-            ),
-        )
-    }
-
-    /** Models of older versions have a key of their own. With this, more models of the same service can use it. */
-    fun shareKeys(models: Collection<RemoteModel>) {
-        for (model in models.filter { it.sharedKey == null && !hasRemoteKey(it.url) }) secrets[model.secret]?.let { secrets[RemoteModel.sharedKey(model.url)] = it }
-    }
-
-    fun hasRemoteKey(url: String) = RemoteModel.sharedKey(url) in secrets.names.value
-
-    /** The models of a server. Without a [key], the stored one is used. Throws an [IOException]. */
-    suspend fun remoteModels(url: String, key: String): List<RemoteInfo> {
-        if (settings.options.first().privacy.localOnly) throw IOException(LOCAL_ONLY)
-        return RemoteEngine.models(url, key.ifEmpty { secrets[RemoteModel.sharedKey(url)] })
-    }
 
     /** Copies the vision or audio part of [model] into the app's storage. */
     fun importProjector(model: InstalledModel, uri: Uri) = startImport { addProjector(model, uri) }
@@ -327,7 +296,6 @@ class ModelLibrary @Inject constructor(
     }
 
     companion object {
-        const val DEFAULT_REMOTE_CONTEXT = 32_768
         /** Keep this much storage free for the rest of the phone. */
         const val SPARE_BYTES = 500_000_000L
     }

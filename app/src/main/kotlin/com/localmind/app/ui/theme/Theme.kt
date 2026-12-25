@@ -38,43 +38,6 @@ fun LocalMindTheme(
     )
 }
 
-/** Shows [content] in the colours of who answers: those of the app for the phone, other ones for a service. */
-@Composable
-fun LaneTheme(online: Boolean, content: @Composable () -> Unit) {
-    val own = MaterialTheme.colorScheme
-    MaterialTheme(colorScheme = remember(own, online) { if (online) own.forCloud() else own }, content = content)
-}
-
-/** The colour for an icon that tells who answers. */
-@Composable
-fun laneColor(online: Boolean): Color {
-    val own = MaterialTheme.colorScheme
-    return remember(own, online) { if (online) own.forCloud().primary else own.primary }
-}
-
-/** The same colours in another hue, as bright as before, so that text stays as readable. Red keeps meaning danger. */
-internal fun ColorScheme.forCloud(): ColorScheme {
-    val hue = hueOf(primary)
-    // Violet, or magenta for those whose own colour is violet already.
-    val target = if (abs(turn(hue, VIOLET)) < 40) PINK else VIOLET
-    val angle = turn(hue, target)
-    fun Color.turned() = turnedBy(angle)
-    return copy(
-        primary = primary.turned(), onPrimary = onPrimary.turned(), primaryContainer = primaryContainer.turned(), onPrimaryContainer = onPrimaryContainer.turned(),
-        inversePrimary = inversePrimary.turned(), secondary = secondary.turned(), onSecondary = onSecondary.turned(), secondaryContainer = secondaryContainer.turned(),
-        onSecondaryContainer = onSecondaryContainer.turned(), tertiary = tertiary.turned(), onTertiary = onTertiary.turned(), tertiaryContainer = tertiaryContainer.turned(),
-        onTertiaryContainer = onTertiaryContainer.turned(), background = background.turned(), onBackground = onBackground.turned(), surface = surface.turned(),
-        onSurface = onSurface.turned(), surfaceVariant = surfaceVariant.turned(), onSurfaceVariant = onSurfaceVariant.turned(), surfaceTint = surfaceTint.turned(),
-        inverseSurface = inverseSurface.turned(), inverseOnSurface = inverseOnSurface.turned(), outline = outline.turned(), outlineVariant = outlineVariant.turned(),
-        surfaceBright = surfaceBright.turned(), surfaceDim = surfaceDim.turned(), surfaceContainer = surfaceContainer.turned(),
-        surfaceContainerHigh = surfaceContainerHigh.turned(), surfaceContainerHighest = surfaceContainerHighest.turned(),
-        surfaceContainerLow = surfaceContainerLow.turned(), surfaceContainerLowest = surfaceContainerLowest.turned(),
-    )
-}
-
-private const val VIOLET = 300f
-private const val PINK = 335f
-
 private fun hueOf(color: Color): Float = color.convert(ColorSpaces.Oklab).let { Math.toDegrees(atan2(it.blue, it.green).toDouble()).toFloat() }
 
 /** The shorter way from one hue to the other, in degrees. */

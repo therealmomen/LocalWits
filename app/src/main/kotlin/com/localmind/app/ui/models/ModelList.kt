@@ -1,7 +1,6 @@
 package com.localmind.app.ui.models
 
 import com.localmind.app.ui.catalog.shortNumber
-import com.localmind.app.remote.isRemote
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -33,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.localmind.app.R
-import com.localmind.app.remote.RemoteModel
 import com.localmind.app.model.MemoryWarning
 import com.localmind.app.model.RunnerState
 import com.localmind.app.model.formatBytes
@@ -53,23 +51,20 @@ internal fun ModelItem(
     onUnload: () -> Unit,
     onSettings: () -> Unit,
     onDelete: (() -> Unit)?,
-    /** It is the one that answers, once it is loaded. */
-    chosen: Boolean = true,
     preparedBytes: Long = 0,
-    remote: RemoteModel? = null,
 ) {
     val loading = state is RunnerState.Loading && state.model.id == model.id
     val ready = state is RunnerState.Ready && state.model.id == model.id
     val context = LocalContext.current
     SegmentedListItem(
-        selected = ready && chosen,
-        onClick = if (chosen && (loading || ready)) onUnload else onLoad,
+        selected = ready,
+        onClick = if (loading || ready) onUnload else onLoad,
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = cardItemColors(),
         supportingContent = {
             Column {
                 Text(
-                    if (model.isRemote) remoteFacts(remote) else listOf(model.architecture, parameterCount(model.parameters), model.quantization, formatBytes(context, model.sizeBytes + model.projectorBytes))
+                    listOf(model.architecture, parameterCount(model.parameters), model.quantization, formatBytes(context, model.sizeBytes + model.projectorBytes))
                         .filter { it.isNotEmpty() }
                         .joinToString(" · "),
                 )
@@ -88,7 +83,7 @@ internal fun ModelItem(
                         if (state.progress > 0) LinearProgressIndicator(progress = { state.progress }, modifier = bar) else LinearProgressIndicator(bar)
                         if (model.fileName.endsWith(".litertlm") && preparedBytes == 0L) Text(stringResource(R.string.first_load))
                     }
-                    ready -> if (!model.isRemote) Text(stringResource(R.string.loaded_details, processorText(state.info.backend, state.info.threads), state.info.contextSize) +
+                    ready -> Text(stringResource(R.string.loaded_details, processorText(state.info.backend, state.info.threads), state.info.contextSize) +
                         if (state.info.gpuFailed) ". " + stringResource(R.string.gpu_failed) else "")
                     state is RunnerState.Failed && state.model.id == model.id ->
                         Text(state.message, color = MaterialTheme.colorScheme.error)
@@ -97,7 +92,7 @@ internal fun ModelItem(
         },
         trailingContent = {
             Row {
-                if (loading || ready && !model.isRemote) {
+                if (loading || ready) {
                     TextButton(onClick = onUnload) { Text(stringResource(if (loading) R.string.cancel else R.string.unload)) }
                 }
                 IconButton(onClick = onSettings) {
@@ -173,21 +168,6 @@ internal fun MemoryWarningDialog(warning: MemoryWarning, onDismiss: () -> Unit, 
 @Composable
 internal fun processorText(backend: String, threads: Int): String =
     if (threads > 0) stringResource(R.string.backend_value, backend, threads) else backend
-
-/** The context and the price. The service stands above the model. */
-@Composable
-private fun remoteFacts(remote: RemoteModel?): String {
-    if (remote == null) return stringResource(R.string.on_a_server)
-    val (prompt, reply) = remote.promptPrice to remote.replyPrice
-    return listOfNotNull(
-        stringResource(R.string.context_tokens, shortNumber(remote.contextSize.toLong())),
-        if (prompt == null || reply == null) null else if (prompt == 0.0 && reply == 0.0) stringResource(R.string.free) else stringResource(R.string.price_per_million, dollars(prompt * 1e6), dollars(reply * 1e6)),
-    ).joinToString(" · ")
-}
-
-/** Small amounts keep the digits that matter. */
-internal fun dollars(amount: Double): String =
-    "$" + String.format(Locale.US, if (amount == 0.0 || amount >= 0.1) "%.2f" else if (amount >= 0.001) "%.4f" else "%.6f", amount)
 
 private fun parameterCount(count: Long): String = when {
     count >= 1_000_000_000 -> String.format(Locale.getDefault(), "%.1fB", count / 1e9)

@@ -98,8 +98,6 @@ data class GenerationStats(
     val droppedMessages: Int = 0,
     /** Tokens of the reply that were guessed right, see [LoadConfig.guessAhead]. */
     val guessedTokens: Int = 0,
-    /** Set when a service has written the reply. */
-    val remote: RemoteStats? = null,
 ) {
     val promptTokensPerSecond: Float get() = perSecond(processedTokens, promptMillis)
 
@@ -108,23 +106,3 @@ data class GenerationStats(
 
     private fun perSecond(tokens: Int, millis: Long) = if (tokens > 0 && millis > 0) tokens * 1000f / millis else 0f
 }
-
-/** What there is to know about a reply of a service. */
-data class RemoteStats(
-    val service: String,
-    /** The company that ran the model, when the service passes requests on. */
-    val servedBy: String? = null,
-    val thinkingTokens: Int = 0,
-    /** In US dollars; null when neither the service nor its price list tells. */
-    val cost: Double? = null,
-    /** Whether [cost] was worked out from the prices. */
-    val costIsEstimate: Boolean = false,
-    /** Spent on waiting because the key had reached its limit or the service was busy. */
-    val waitedMillis: Long = 0,
-    /** Set while such a pause lasts. */
-    val pauseSeconds: Long = 0,
-    val requestsLeft: Long? = null,
-    val requestsLimit: Long? = null,
-    val tokensLeft: Long? = null,
-    val tokensLimit: Long? = null,
-)

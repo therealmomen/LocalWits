@@ -106,7 +106,7 @@ fun PromptLabScreen(
         ) {
             item(key = "input") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModelBar(runnerState, online = viewModel.online) { choosingModel = true }
+                    ModelBar(runnerState) { choosingModel = true }
                     val shown = instructions ?: state.settings.systemPrompt.orEmpty()
                     OutlinedTextField(
                         shown, { instructions = it }, Modifier.fillMaxWidth(),

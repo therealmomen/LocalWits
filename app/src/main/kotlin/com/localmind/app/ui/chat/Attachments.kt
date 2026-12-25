@@ -76,7 +76,6 @@ import com.localmind.app.chat.DraftTokens
 import com.localmind.app.chat.FileTokens
 import com.localmind.app.chat.TokenCount
 import com.localmind.app.model.RunnerState
-import com.localmind.app.ui.models.dollars
 import com.localmind.data.chat.Attachment
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -262,12 +261,11 @@ private fun FileSize(file: FileTokens, all: DraftTokens) {
     if (file.part < 1) Text(stringResource(R.string.file_part, percent(file.part)), style = style, color = MaterialTheme.colorScheme.tertiary)
 }
 
-/** For example "about 1,200 tokens (estimate) · 15% of the context · $0.0006". */
+/** For example "about 1,200 tokens (estimate) · 15% of the context". */
 @Composable
 private fun sizeText(count: TokenCount, all: DraftTokens): String = listOfNotNull(
     stringResource(if (count.exact) R.string.tokens_exact else R.string.tokens_estimate, NumberFormat.getIntegerInstance().format(count.tokens)),
     stringResource(R.string.share_of_context, percent(all.share(count))),
-    all.cost(count)?.let { if (it == 0.0) stringResource(R.string.free) else stringResource(R.string.about_value, dollars(it)) },
 ).joinToString(" · ")
 
 private fun percent(part: Float): String = when {
@@ -289,7 +287,7 @@ private fun DraftTotal(tokens: DraftTokens, files: Int) {
         val warning = when (tokens.fit) {
             DraftTokens.Fit.FITS -> return@Column
             DraftTokens.Fit.TOO_LARGE -> R.string.files_too_large
-            DraftTokens.Fit.LOSES_OLD_MESSAGES -> if (tokens.cloud) R.string.chat_too_large_cloud else R.string.chat_too_large
+            DraftTokens.Fit.LOSES_OLD_MESSAGES -> R.string.chat_too_large
         }
         Text(
             stringResource(warning, number.format(tokens.needed), number.format(tokens.contextSize)), Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -5,7 +5,6 @@ import com.localmind.data.search.MeaningSearch
 import kotlinx.coroutines.flow.first
 import com.localmind.data.settings.SettingsRepository
 import android.content.Context
-import com.localmind.app.remote.RemoteEngine
 import com.localmind.data.SecretStore
 import com.localmind.engine.Engine
 import com.localmind.engine.litert.LiteRtEngine
@@ -40,7 +39,7 @@ object AppModule {
     @Provides
     @Singleton
     fun engines(@ApplicationContext context: Context, secrets: SecretStore, settings: SettingsRepository): List<@JvmSuppressWildcards Engine> = 
-        listOf(LlamaEngine(context), LiteRtEngine(context), RemoteEngine(secrets) { settings.options.first().privacy })
+        listOf(LlamaEngine(context), LiteRtEngine(context))
 
     @Provides
     fun meaningSearch(model: SearchModel): MeaningSearch = model

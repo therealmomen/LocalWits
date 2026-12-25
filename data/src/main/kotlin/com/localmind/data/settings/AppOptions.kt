@@ -21,12 +21,6 @@ data class Privacy(
     val lockAfterMinutes: Int = 0,
     /** Blocks services, web tools and MCP servers that are not on this phone. */
     val localOnly: Boolean = false,
-    /** Asks before a chat with messages that no service has seen goes to one. */
-    val askBeforeCloud: Boolean = true,
-    /** Keeps the memory, documents and earlier chats from services. */
-    val cloudWithoutMemory: Boolean = false,
-    val warnOfSecrets: Boolean = false,
-    val cleanPhotos: Boolean = false,
     val hideScreen: Boolean = false,
     val hideNotificationText: Boolean = false,
     val quietKeyboard: Boolean = false,
@@ -71,8 +65,6 @@ data class SearchOptions(
 data class AppOptions(
     /** Reads every new reply aloud. */
     val readAloud: Boolean = false,
-    /** Allows speech recognition that may send the sound to its maker. */
-    val onlineSpeech: Boolean = false,
     /** Of spoken conversations, such as "ar"; empty means that of the phone. */
     val talkLanguage: String = "",
     /** The model on the phone that answers in spoken conversations; null means the one of the chat. */
@@ -96,19 +88,14 @@ data class AppOptions(
     val downloadConnections: Int = 4,
     /** Folders outside of the app that models may write code in. */
     val projectFolders: Set<String> = emptySet(),
-    /** Whether the chosen model belongs to a service. */
-    val cloud: Boolean = false,
     /** The models that were used last on each side, by their ids. */
     val lastLocal: Long? = null,
-    val lastCloud: Long? = null,
     val privacy: Privacy = Privacy(),
     val search: SearchOptions = SearchOptions(),
     val serverPort: Int = 8080,
     /** Whether other devices can reach the server. */
     val serverInNetwork: Boolean = false,
 ) {
-    /** Whether a service answers now. */
-    val asksService: Boolean get() = cloud && !privacy.localOnly
 
     fun toJson(): String = json.encodeToString(this)
 

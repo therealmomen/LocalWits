@@ -75,10 +75,8 @@ class ModelService : Service() {
             }
         }
         scope.launch {
-            combine(runners.local.state, runners.cloud.state, runners.local.busy, runners.cloud.busy, server.status) { local, _, localWrites, cloudWrites, _ ->
-                val writing = localWrites || cloudWrites
+            combine(runners.local.state, runners.local.busy, server.status) { local, writing, _ ->
                 if (writing) stayAwake() else if (awake.isHeld) awake.release()
-                // A model of a service takes no memory, so it needs nothing while it does not write.
                 writing || local is RunnerState.Loading || local is RunnerState.Ready || server.status.value is ServerStatus.On
             }.collectLatest { needed ->
                 show(notification())
@@ -159,9 +157,9 @@ class ModelService : Service() {
         val lines = runners.all.mapNotNull { runner ->
             val state = runner.state.value
             when {
-                state is RunnerState.Loading && !runner.cloud -> state.model.name to getString(R.string.loading_model)
+                state is RunnerState.Loading -> state.model.name to getString(R.string.loading_model)
                 state is RunnerState.Ready && runner.busy.value -> state.model.name to getString(R.string.model_writing)
-                state is RunnerState.Ready && !runner.cloud -> state.model.name to getString(R.string.model_loaded)
+                state is RunnerState.Ready -> state.model.name to getString(R.string.model_loaded)
                 else -> null
             }
         }

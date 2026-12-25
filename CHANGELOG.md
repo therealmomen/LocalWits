@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+- Online models are removed: LocalWits runs models on the phone only. Connected services, their models and their stored keys are
+  deleted when the app starts. Web search, MCP servers and model downloads stay
+- Online speech recognition is removed: what you say never leaves the phone
+
 ## 0.14.1
 
 - LocalWits is open source under the GNU General Public License, version 2 or later

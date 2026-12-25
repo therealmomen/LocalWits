@@ -38,7 +38,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.localmind.app.R
 import com.localmind.app.model.ImportState
-import com.localmind.app.remote.isRemote
 import com.localmind.app.ui.catalog.DownloadCard
 import com.localmind.app.ui.components.LargeTitleScaffold
 import com.localmind.app.ui.components.withoutBottom
@@ -60,23 +59,17 @@ private fun PhoneAdviceText(advice: PhoneAdvice) {
 
 @Composable
 fun ModelsScreen(onSettings: (Long) -> Unit, onFind: () -> Unit, viewModel: ModelsViewModel = hiltViewModel()) {
-    val localOnly by viewModel.localOnly.collectAsStateWithLifecycle()
     val models by viewModel.models.collectAsStateWithLifecycle()
     val phoneState by viewModel.phoneState.collectAsStateWithLifecycle()
-    val serviceState by viewModel.serviceState.collectAsStateWithLifecycle()
-    val asksService by viewModel.asksService.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val wifiOnly by viewModel.wifiOnly.collectAsStateWithLifecycle()
     val prepared by viewModel.preparedBytes.collectAsStateWithLifecycle()
-    val remotes by viewModel.remotes.collectAsStateWithLifecycle()
     var showsUsage by rememberSaveable { mutableStateOf(false) }
     val load = rememberModelLoader(viewModel)
     var deleting by remember { mutableStateOf<InstalledModel?>(null) }
-    var addingRemote by rememberSaveable { mutableStateOf<String?>(null) } // the address to begin with, which may be empty
     val filter = rememberModelFilter()
     if (showsUsage) UsageSheet(onDismiss = { showsUsage = false })
-    addingRemote?.let { RemoteDialog({ addingRemote = null }, viewModel, it.ifEmpty { null }) }
     // Android knows no file type for models, so the picker has to show everything.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.import(uri)
@@ -104,14 +97,14 @@ fun ModelsScreen(onSettings: (Long) -> Unit, onFind: () -> Unit, viewModel: Mode
                 )
             }
             val installed = models
-            if (installed != null && remotes != null) LazyColumn(
+            if (installed != null) LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                if (installed.any { !it.isRemote }) item { PhoneAdviceText(viewModel.adviceFor(installed)) }
-                modelList(installed, remotes.orEmpty(), localOnly, filter, onFind, onAdd = { addingRemote = it }) { model, index, count ->
+                if (installed.isNotEmpty()) item { PhoneAdviceText(viewModel.adviceFor(installed)) }
+                modelList(installed, filter, onFind) { model, index, count ->
                     ModelItem(
-                        model, if (model.isRemote) serviceState else phoneState, index, count, chosen = model.isRemote == asksService, preparedBytes = prepared[model.id] ?: 0, remote = remotes?.get(model.id),
+                        model, phoneState, index, count, preparedBytes = prepared[model.id] ?: 0,
                         onLoad = { load(model) },
                         onUnload = { viewModel.unload(model) },
                         onSettings = { onSettings(model.id) },
@@ -136,7 +129,7 @@ fun ModelsScreen(onSettings: (Long) -> Unit, onFind: () -> Unit, viewModel: Mode
             onDismissRequest = { deleting = null },
             icon = { Icon(painterResource(R.drawable.ic_delete), null) },
             title = { Text(stringResource(R.string.delete_model_question)) },
-            text = { Text(stringResource(if (model.isRemote) R.string.delete_remote_body else R.string.delete_model_body, model.name)) },
+            text = { Text(stringResource(R.string.delete_model_body, model.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.delete(model)

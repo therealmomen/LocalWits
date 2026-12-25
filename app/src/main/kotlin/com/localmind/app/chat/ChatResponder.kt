@@ -94,8 +94,6 @@ data class ActiveReply(
     val agents: List<SubAgent> = emptyList(),
     /** Of the rounds before this one. */
     val totals: ReplyTotals = ReplyTotals(),
-    /** The name of the service that writes; null when the phone does. */
-    val service: String? = null,
     /** While the model summarizes the older messages, before it answers. */
     val summarizing: Boolean = false,
     /** What a tool that takes long is doing. */
@@ -110,9 +108,6 @@ data class Aside(
 /** Messages that begin like this have to be answered with the help of a tool. The model sees the second text instead. */
 private val withTool = listOf(Triple("/research ", RESEARCH, "Research this: "), Triple("/agents ", RUN_AGENTS, "Use sub-agents for this: "), Triple("/find ", SEARCH_MY_DATA, "Search my documents and earlier chats for this: "),
     Triple("/fix ", TROUBLESHOOT, "Something is wrong with LocalWits. Read its problems, repair what you can, and explain it to me: "))
-
-/** Added to what a service is told. */
-private const val SPOKEN = "The user is talking with you, and hears your answer. Speak naturally, in one to three short sentences, without lists, tables, links or symbols, in the language of the user."
 
 /** All that a model on the phone is told in a spoken conversation. Each word here is read before the first answer and takes room from the conversation. */
 internal const val LIVE_TALK = "This is a live voice call with the user, on their phone. They hear you and cannot see text. Talk like a real person: be yourself, have opinions, joke, " +
@@ -181,7 +176,7 @@ class ChatResponder @AssistedInject constructor(
     /** Answers a message of the user. Returns false when there is no model or it is busy. A [spoken] answer is short and has no lists. */
     fun answer(question: Message, spoken: Boolean = false): Boolean {
         val ready = runner.state.value as? RunnerState.Ready ?: return false
-        val placeholder = ActiveReply(question.conversationId, 0, ready.info.contextSize, null, service = service(ready))
+        val placeholder = ActiveReply(question.conversationId, 0, ready.info.contextSize, null)
         if (!runner.reserve()) return false
         stopped = false
         speaker.stop()
@@ -208,7 +203,7 @@ class ChatResponder @AssistedInject constructor(
      */
     suspend fun readAhead(conversationId: Long?, private: Boolean) {
         val ready = runner.state.value as? RunnerState.Ready ?: return
-        if (runner.cloud || _active.value != null) return
+        if (_active.value != null) return
         val thread = conversationId?.let { chats.threadOnce(it) }
         if (thread?.project != null) return
         val whole = thread?.messages.orEmpty().map { it.message }
@@ -216,7 +211,7 @@ class ChatResponder @AssistedInject constructor(
         val specs = if ((own.toolUse ?: ToolUse.DEFAULT) == ToolUse.OFF) emptyList() else {
             val used = whole.flatMap { it.steps }.flatMap { it.calls }.map { it.name }.toSet()
             val said = whole.filter { it.role == Role.USER }.joinToString("\n") { it.content }
-            ToolChoice(toolbox.tools(conversationId, private = thread?.temporary ?: private, cloud = false), said, ready.info.contextSize, used, spoken = true).specs()
+            ToolChoice(toolbox.tools(conversationId, private = thread?.temporary ?: private), said, ready.info.contextSize, used, spoken = true).specs()
         }
         val summary = thread?.summary?.takeIf { summary -> whole.any { it.id == summary.until } }
         val recent = if (summary == null) whole else whole.drop(whole.indexOfFirst { it.id == summary.until } + 1)
@@ -319,7 +314,7 @@ class ChatResponder @AssistedInject constructor(
     private suspend fun write(ready: RunnerState.Ready, question: Message, spoken: Boolean) {
         var reply = chats.addMessage(question.conversationId, question.id, Role.ASSISTANT, "")
         val contextSize = ready.info.contextSize
-        _active.value = ActiveReply(question.conversationId, reply.id, contextSize, null, service = service(ready))
+        _active.value = ActiveReply(question.conversationId, reply.id, contextSize, null)
         val thread = chats.threadOnce(question.conversationId) ?: return
         val whole = thread.messages.map { it.message }.takeWhile { it.id != reply.id }
         val own = thread.settings.over(runner.settingsFor(ready.model)).let { if (spoken) it.forSpeech(settings.options.first().talkThinking) else it }
@@ -329,12 +324,12 @@ class ChatResponder @AssistedInject constructor(
         try {
             val toolUse = own.toolUse ?: ToolUse.DEFAULT
             val documents = whole.flatMap { it.attachments }.filter { it.kind == Attachment.Kind.DOCUMENT }
-            val cooling = settings.options.first().heatProtection && !runner.cloud // the work of a service does not heat the phone
+            val cooling = settings.options.first().heatProtection
             val remembers = !thread.temporary
             val project = thread.project?.let { projects.open(it) ?: throw EngineException(context.getString(R.string.project_gone, it.substringAfterLast('/'))) }
             val planning = project != null && question.content.startsWith(PLAN)
             val asked = withTool.find { question.content.startsWith(it.first) }?.second
-            val live = spoken && !runner.cloud
+            val live = spoken
             // About a fifth of the context. In a talk, somebody waits while the model reads.
             val resultLimit = if (live) SPOKEN_RESULT else (contextSize * 3 / 5).coerceIn(1_000, 40_000)
             val sources = mutableListOf<Source>()
@@ -343,7 +338,7 @@ class ChatResponder @AssistedInject constructor(
                     subAgent(ready, own, task, number, remembers, cooling, project, change) { totals += it }
                 }
                 val code = project?.let { codeTools(context, projects, it) }.orEmpty()
-                val all = toolbox.tools(question.conversationId, private = thread.temporary, first = code, cloud = runner.cloud) + (agents.key to agents) + documentTool(documents, contextSize) + transcriber(ready, whole, cooling) { totals += it } +
+                val all = toolbox.tools(question.conversationId, private = thread.temporary, first = code) + (agents.key to agents) + documentTool(documents, contextSize) + transcriber(ready, whole, cooling) { totals += it } +
                     // The one with the same name was changed.
                     mapOf(CREATE_FILE to createdFiles.tool { file -> reply = reply.copy(attachments = reply.attachments.filterNot { it.kind == Attachment.Kind.FILE && it.name == file.name } + file) })
                 val research = researchTool(context.getString(R.string.tool_research), all, resultLimit, { sources += it }, { step -> _active.update { it?.copy(doing = step) } }) { task, text ->
@@ -357,13 +352,12 @@ class ChatResponder @AssistedInject constructor(
             val forced = tools[asked]
             val said = whole.filter { it.role == Role.USER }.joinToString("\n") { it.content }
             val used = whole.flatMap { it.steps }.flatMap { it.calls }.map { it.name }.toSet()
-            val choice = ToolChoice(tools, said, contextSize, used, choose = !toolbox.agentSettings().allTools, spoken = spoken && !runner.cloud) // about a third of the context at most
+            val choice = ToolChoice(tools, said, contextSize, used, choose = !toolbox.agentSettings().allTools, spoken = spoken) // about a third of the context at most
             val specs = choice.specs()
             val fixed = specs.sumOf { estimateTokens(it.name) + estimateTokens(it.description) + estimateTokens(it.parameters) } + estimateTokens(own.systemPrompt.orEmpty()) + INSTRUCTION_TOKENS
             val (summary, history) = summarized(ready, thread, whole, fixed, own) { totals += it }
-            val request = request(ready, history, own, specs, remembers, summary, project?.takeIf { specs.isNotEmpty() }?.let { codeInstructions(it, planning, contextSize) }.orEmpty(), live = spoken && !runner.cloud)
-                .let { if (spoken && runner.cloud) it.copy(messages = it.messages.withInstructions(SPOKEN)) else it }
-            val lookup = if (!runner.cloud && toolUse == ToolUse.DEFAULT && project == null && asked == null && documents.isEmpty() && question.attachments.isEmpty() && WEB_SEARCH in tools && asksForFact(question.content))
+            val request = request(ready, history, own, specs, remembers, summary, project?.takeIf { specs.isNotEmpty() }?.let { codeInstructions(it, planning, contextSize) }.orEmpty(), live = spoken)
+            val lookup = if (toolUse == ToolUse.DEFAULT && project == null && asked == null && documents.isEmpty() && question.attachments.isEmpty() && WEB_SEARCH in tools && asksForFact(question.content))
                 searchFor(question.content, if (live) 3 else 5) else null
             val agent = AgentRun(
                 tools = choice.tools,
@@ -372,7 +366,7 @@ class ChatResponder @AssistedInject constructor(
                 resultLimit = resultLimit,
                 first = lookup,
                 brief = live,
-                withoutSearch = !runner.cloud && needsNoSearch(question.content),
+                withoutSearch = needsNoSearch(question.content),
                 // Asked anew each time, because "always allow" can come in the middle of a reply.
                 mayRunAtOnce = { tool, arguments -> tool === forced && tool.keyFor(arguments) != TROUBLESHOOT_CHANGE || toolbox.mayRunAtOnce(tool, arguments, settings.agent.first()) },
                 approve = { call, key -> !stopped && approvals.ask(call, key) },
@@ -384,7 +378,7 @@ class ChatResponder @AssistedInject constructor(
                     generate(ready, if (searched) round.copy(mayCallTool = false) else round) { update, save ->
                         last = update
                         if (cooling && heat.status.value >= Heat.TOO_HOT) stop()
-                        _active.value = ActiveReply(question.conversationId, reply.id, contextSize, update, steps, totals = totals, service = service(ready))
+                        _active.value = ActiveReply(question.conversationId, reply.id, contextSize, update, steps, totals = totals)
                         // Little is lost when Android ends the app in the middle of a long reply.
                         if (save) chats.update(reply.with(ready, update, totals))
                     }.also { totals += it.stats }
@@ -392,7 +386,7 @@ class ChatResponder @AssistedInject constructor(
                 onSteps = { steps ->
                     reply = reply.copy(steps = steps)
                     last = last?.copy(content = "", thinking = "", toolCalls = emptyList()) // it is part of the steps now
-                    _active.value = ActiveReply(question.conversationId, reply.id, contextSize, last, steps, totals = totals, service = service(ready))
+                    _active.value = ActiveReply(question.conversationId, reply.id, contextSize, last, steps, totals = totals)
                     chats.update(reply.with(ready, last?.copy(stopReason = null), totals))
                 },
                 specs = choice::specs,
@@ -463,7 +457,7 @@ class ChatResponder @AssistedInject constructor(
         change: (List<AgentStep>, String) -> Unit, count: (GenerationStats) -> Unit,
     ): String {
         val contextSize = ready.info.contextSize
-        val tools = toolbox.tools(private = !remembers, alone = true, first = project?.let { codeTools(context, projects, it) }.orEmpty(), cloud = runner.cloud)
+        val tools = toolbox.tools(private = !remembers, alone = true, first = project?.let { codeTools(context, projects, it) }.orEmpty())
         val choice = ToolChoice(tools, task, contextSize, choose = !toolbox.agentSettings().allTools)
         val specs = choice.specs()
         val base = request(ready, emptyList(), own, specs, remembers, code = project?.takeIf { specs.isNotEmpty() }?.let { codeInstructions(it, planning = false, contextSize / 2) }.orEmpty(), task = task)
@@ -489,8 +483,6 @@ class ChatResponder @AssistedInject constructor(
     /** Writing code takes many small steps. */
     private suspend fun maxSteps(project: Project?): Int =
         toolbox.agentSettings().maxSteps.let { if (project == null || it == 0) it else it.coerceAtLeast(CODE_STEPS) }
-
-    private fun service(ready: RunnerState.Ready) = ready.info.backend.takeIf { runner.cloud }
 
     private suspend fun coolDown() {
         val end = System.nanoTime() + COOLING_NANOS
@@ -539,7 +531,7 @@ class ChatResponder @AssistedInject constructor(
     suspend fun instructionTokens(own: ModelSettings, private: Boolean, projectId: String?, contextSize: Int): Int {
         val project = projectId?.let(projects::open)
         val specs = if (own.toolUse == ToolUse.OFF) emptyList() else {
-            ToolChoice(toolbox.tools(private = private, first = project?.let { codeTools(context, projects, it) }.orEmpty(), cloud = runner.cloud), "", contextSize, choose = !toolbox.agentSettings().allTools).specs()
+            ToolChoice(toolbox.tools(private = private, first = project?.let { codeTools(context, projects, it) }.orEmpty()), "", contextSize, choose = !toolbox.agentSettings().allTools).specs()
         }
         val texts = specs.flatMap { listOf(it.name, it.description, it.parameters) } + listOf(
             own.systemPrompt.orEmpty(),
@@ -551,7 +543,7 @@ class ChatResponder @AssistedInject constructor(
     }
 
     private suspend fun memory(question: String, remembers: Boolean, contextSize: Int): Memory.Known {
-        val used = remembers && toolbox.agentSettings().useMemory && !(runner.cloud && settings.options.first().privacy.cloudWithoutMemory)
+        val used = remembers && toolbox.agentSettings().useMemory
         return if (used) memory.knownFor(question, contextSize / 2) else Memory.Known(emptyList(), always = true)
     }
 

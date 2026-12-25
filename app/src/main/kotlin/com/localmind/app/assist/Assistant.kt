@@ -150,13 +150,9 @@ class AssistantRecognition : RecognitionService() {
     }
 }
 
-/** A recogniser that is not the one of this app, which would only call itself. The one that works offline comes first. */
-internal fun otherRecognizer(context: Context, online: Boolean = true): SpeechRecognizer? {
-    if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-    if (!online) return null
-    val other = context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0).firstOrNull { it.serviceInfo.packageName != context.packageName } ?: return null
-    return SpeechRecognizer.createSpeechRecognizer(context, ComponentName(other.serviceInfo.packageName, other.serviceInfo.name))
-}
+/** The recogniser of the phone itself, which works offline: what is said never leaves the phone. */
+internal fun otherRecognizer(context: Context): SpeechRecognizer? =
+    if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else null
 
 /** A tile in the quick settings that opens the assistant over any app. */
 class AssistTile : TileService() {

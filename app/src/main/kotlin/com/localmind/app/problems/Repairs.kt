@@ -81,7 +81,7 @@ class Repairs @Inject constructor(
             settings.changeOptions { AppOptions.fromJson(changed(it.toJson(), key, value, optionSettings.getValue(key))) }
             return "$key was ${valueIn(before, key)} and is now ${valueIn(after, key)}"
         }
-        val runner = runners.now()
+        val runner = runners.local
         val model = runner.currentModel.first() ?: throw ToolException("There is no model")
         val before = ModelSettings.fromJson(library.find(model.id)?.settings).toJson()
         val after = changed(before, key, value, known.getValue(key))
@@ -93,7 +93,7 @@ class Repairs @Inject constructor(
 
     /** The model cannot be exchanged while it writes, so this happens after its reply. */
     suspend fun reloadModel(): String {
-        val runner = runners.now()
+        val runner = runners.local
         val model = runner.currentModel.first() ?: throw ToolException("There is no model")
         runner.memoryWarning(model)?.let { throw ToolException("With these settings the model needs about ${it.needed / 1_000_000} MB, but only ${it.free / 1_000_000} MB are free. Choose a smaller contextSize.") }
         scope.launch {

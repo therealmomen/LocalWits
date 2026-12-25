@@ -31,11 +31,10 @@ class SpeechInput(private val context: Context, private val onError: (String) ->
     /** How loud it is, from 0 to 1. */
     val level: StateFlow<Float> = _level.asStateFlow()
 
-    /** [online] allows a recogniser that may send the sound to its maker. */
-    fun start(online: Boolean, language: Locale = Locale.getDefault(), onResult: (String) -> Unit) {
+    fun start(language: Locale = Locale.getDefault(), onResult: (String) -> Unit) {
         stop()
-        val created = otherRecognizer(context, online)
-            ?: return onError(context.getString(if (!online && otherRecognizer(context)?.also { it.destroy() } != null) R.string.speech_only_online else R.string.speech_missing))
+        val created = otherRecognizer(context)
+            ?: return onError(context.getString(R.string.speech_missing))
         recognizer = created
         _text.value = ""
         created.setRecognitionListener(object : RecognitionListener {

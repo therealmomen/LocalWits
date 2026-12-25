@@ -113,18 +113,3 @@ internal fun EditDialog(text: String, onDismiss: () -> Unit, onConfirm: (String)
     )
 }
 
-/** Asks before a chat, or what looks like a password, goes to a service. */
-@Composable
-internal fun CloudQuestionDialog(question: CloudQuestion, onAnswer: (Boolean) -> Unit) {
-    val texts = listOfNotNull(
-        if (question.continues) stringResource(R.string.cloud_continue_body) else null, if (question.secret) stringResource(R.string.cloud_secret_body) else null,
-    )
-    AlertDialog(
-        onDismissRequest = { onAnswer(false) },
-        icon = { Icon(painterResource(R.drawable.ic_cloud), null) },
-        title = { Text(stringResource(if (question.continues) R.string.cloud_continue else R.string.cloud_secret)) },
-        text = { Text(texts.joinToString("\n\n")) },
-        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(stringResource(if (question.continues) R.string.continue_action else R.string.send_anyway)) } },
-        dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.cancel)) } },
-    )
-}

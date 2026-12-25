@@ -56,7 +56,7 @@ class OwnTools @Inject constructor(
         },
     )
 
-    private fun startGoal(cloud: Boolean) = BuiltInTool(
+    private fun startGoal() = BuiltInTool(
         "start_goal", context.getString(R.string.tool_start_goal),
         "Hand over a larger or repeated task. You then work on it in the background, step by step, and the user gets a notification with the result.",
         parameters(
@@ -75,7 +75,7 @@ class OwnTools @Inject constructor(
             "weekly" -> 7 * 24 * 60L
             else -> throw ToolException("\"$word\" is not hourly, daily or weekly")
         }
-        goals.add(goal, repeat, (it.number("start_in_minutes") ?: 0.0).toLong().coerceIn(0, 60L * 24 * 365), cloud)
+        goals.add(goal, repeat, (it.number("start_in_minutes") ?: 0.0).toLong().coerceIn(0, 60L * 24 * 365))
         "The goal is saved and begins on its own after this answer. Tell the user that its progress is on the Agents page."
     }
 
@@ -90,15 +90,15 @@ class OwnTools @Inject constructor(
     }
 
     /** For the settings. */
-    val all: List<AgentTool> = memoryTools(ask = false) + startGoal(cloud = false) + searchTool(null)
+    val all: List<AgentTool> = memoryTools(ask = false) + startGoal() + searchTool(null)
 
-    fun tools(settings: AgentSettings, chatId: Long?, private: Boolean, alone: Boolean, cloud: Boolean, searchable: Boolean = true): List<AgentTool> = buildList {
+    fun tools(settings: AgentSettings, chatId: Long?, private: Boolean, alone: Boolean, searchable: Boolean = true): List<AgentTool> = buildList {
         if (!private) {
             if (settings.useMemory) addAll(memoryTools(settings.askToRemember))
             if (searchable) add(searchTool(chatId))
         }
         // There could be more and more of them.
-        if (!alone) add(startGoal(cloud))
+        if (!alone) add(startGoal())
     }
 
     private companion object {

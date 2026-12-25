@@ -1,6 +1,5 @@
 package com.localmind.app.ui.chat
 
-import com.localmind.app.remote.isRemote
 import com.localmind.app.model.strongerModel
 import com.localmind.app.model.seemsTooHard
 import com.localmind.app.model.largestFittingModel
@@ -9,7 +8,6 @@ import com.localmind.app.voice.Talk
 import com.localmind.data.memory.Memory
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.localmind.data.settings.Privacy
-import com.localmind.app.privacy.seemsSecret
 import com.localmind.app.privacy.OldChats
 import com.localmind.app.model.Runners
 import com.localmind.app.search.SearchModel
@@ -91,9 +89,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Asked before something goes to a service. */
-class CloudQuestion(val continues: Boolean, val secret: Boolean, val go: () -> Unit, val back: () -> Unit)
-
 data class History(val query: String, val conversations: List<ConversationSummary>)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -137,22 +132,18 @@ class ChatViewModel @Inject constructor(
         .flatMapLatest { id -> if (id == null) flowOf(null) else chats.thread(id) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The side of the app that answers new messages. */
-    private val runner get() = runners.current.value
-    private val responder get() = responders.of(runner)
+    private val responder get() = responders.of(runners.local)
 
-    /** Whether the next message goes to a service. */
-    val online: StateFlow<Boolean> = runners.current.map { it.cloud }.stateIn(viewModelScope, SharingStarted.Eagerly, runners.current.value.cloud)
-    val runnerState: StateFlow<RunnerState> = runners.current.flatMapLatest { it.state }.stateIn(viewModelScope, SharingStarted.Eagerly, runner.state.value)
-    val busy: StateFlow<Boolean> = runners.current.flatMapLatest { it.busy }.stateIn(viewModelScope, SharingStarted.Eagerly, runner.busy.value)
+        val runnerState: StateFlow<RunnerState> = runners.local.state
+    val busy: StateFlow<Boolean> = runners.local.busy
 
     /** The one that concerns the chat on the screen: the one that writes in it, or else the one that would answer. */
-    private val concerned = combine(openId, runners.current, responders.active) { id, runner, _ -> responders.writing(id) ?: responders.of(runner) }
+    private val concerned = combine(openId, responders.active) { id, _ -> responders.writing(id) ?: responders.of(runners.local) }
 
     val activeReply: StateFlow<ActiveReply?> = concerned.flatMapLatest { it.active }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val approval: StateFlow<PendingApproval?> = concerned.flatMapLatest { it.runner.approvals.pending }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val aside: StateFlow<Aside?> = runners.current.flatMapLatest { responders.of(it).aside }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val aside: StateFlow<Aside?> = responders.of(runners.local).aside.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Whether the new chat will be a private one. */
     val private: StateFlow<Boolean> = savedState.getStateFlow(PRIVATE, false)
@@ -165,39 +156,6 @@ class ChatViewModel @Inject constructor(
 
     fun makeNormal() {
         savedState[PRIVATE] = false
-    }
-
-    private val _cloudQuestion = MutableStateFlow<CloudQuestion?>(null)
-    val cloudQuestion: StateFlow<CloudQuestion?> = _cloudQuestion.asStateFlow()
-
-    /** By chat, the last message that has gone to a service or may go there. */
-    private val cleared = mutableMapOf<Long, Long>()
-
-    fun answerCloud(go: Boolean) {
-        val question = _cloudQuestion.value ?: return
-        _cloudQuestion.value = null
-        if (go) question.go() else question.back()
-    }
-
-    /**
-     * Does [go], after the questions that the user wants to be asked before something goes to a service: [text], [files] and
-     * what no service has seen of the chat yet, up to the message [upTo] or its end.
-     */
-    private fun beforeCloud(chatId: Long?, upTo: Long?, text: String, files: List<Attachment> = emptyList(), back: () -> Unit = {}, go: () -> Unit) {
-        val wanted = privacy.value
-        if (!wanted.askBeforeCloud && !wanted.warnOfSecrets) return go()
-        viewModelScope.launch {
-            if (!runners.now().cloud) return@launch go()
-            val messages = chatId?.let { chats.threadOnce(it) }?.messages.orEmpty().map { it.message }
-            val seen = messages.indexOfLast { it.stats?.more?.service != null || it.id == cleared[chatId] }
-            val end = if (upTo == null) messages.size else messages.indexOfFirst { it.id == upTo } + 1
-            val unseen = messages.take(end).drop(seen + 1).filter { it.content.isNotBlank() || it.attachments.isNotEmpty() }
-            val texts = listOf(text) + unseen.map { it.content } +
-                (files + unseen.flatMap { it.attachments }).filter { it.kind == Attachment.Kind.DOCUMENT }.map { attachments.textOf(it) }
-            val secret = wanted.warnOfSecrets && withContext(Dispatchers.Default) { texts.any(::seemsSecret) }
-            val continues = wanted.askBeforeCloud && unseen.isNotEmpty()
-            if (secret || continues) _cloudQuestion.value = CloudQuestion(continues, secret, go, back) else go()
-        }
     }
 
     /** The project of a chat that has no messages yet. */
@@ -260,7 +218,7 @@ class ChatViewModel @Inject constructor(
     /** Does what was chosen after a "/", as far as it concerns the chat. */
     fun run(suggestion: Suggestion, text: String) {
         when (suggestion.command) {
-            Command.BTW -> beforeCloud(openId.value, null, text, back = { _newText.value = "/${suggestion.word} $text" }) { responder.askAside(openId.value, text) }
+            Command.BTW -> responder.askAside(openId.value, text)
             Command.FIX -> send("/fix " + text.ifEmpty { context.getString(R.string.fix_default) })
             Command.AGENTS, Command.RESEARCH -> send("/${suggestion.word} $text")
             Command.FIND -> viewModelScope.launch {
@@ -271,7 +229,7 @@ class ChatViewModel @Inject constructor(
             Command.PLAN -> if (project.value == null) showProjects(true) else send(PLAN + text)
             Command.INIT -> if (project.value == null) showProjects(true) else send(INIT_TASK)
             Command.UNDO -> undo()
-            Command.GOAL -> beforeCloud(null, null, text, back = { _newText.value = "/${suggestion.word} $text" }) {
+            Command.GOAL -> {
                 viewModelScope.launch {
                     goals.add(text, null)
                     _notices.send(context.getString(R.string.goal_started))
@@ -285,7 +243,7 @@ class ChatViewModel @Inject constructor(
                 val chat = open.value
                 if (chat == null || chat.messages.size < 2) _notices.trySend(context.getString(R.string.nothing_to_compact))
                 else if (responders.writing(chat.id) != null) _notices.trySend(context.getString(R.string.compact_later))
-                else beforeCloud(chat.id, null, "") { responder.compact(chat.id) }
+                else responder.compact(chat.id)
             }
             Command.RETRY -> open.value?.messages?.lastOrNull()?.message?.let { if (it.role == Role.USER) answer(it) else regenerate(it) }
             Command.NEW -> open(null)
@@ -293,7 +251,7 @@ class ChatViewModel @Inject constructor(
                 open(null)
                 savedState[PRIVATE] = true
             }
-            null if skills.skills.value.any { it.id == suggestion.word && it.isWorkflow } -> beforeCloud(null, null, text, back = { _newText.value = "/${suggestion.word} $text" }) {
+            null if skills.skills.value.any { it.id == suggestion.word && it.isWorkflow } -> {
                 viewModelScope.launch {
                     goals.add(skills.skills.value.first { it.id == suggestion.word }, text)
                     _notices.send(context.getString(R.string.goal_started))
@@ -339,7 +297,7 @@ class ChatViewModel @Inject constructor(
 
     fun listen() {
         speaker.stop()
-        viewModelScope.launch { speech.start(settings.options.first().onlineSpeech) { _newText.value = it } }
+        viewModelScope.launch { speech.start { _newText.value = it } }
     }
 
     fun finishListening() = speech.finish()
@@ -348,7 +306,7 @@ class ChatViewModel @Inject constructor(
         speech.stop()
         speaker.stop()
         val id = openId.value
-        beforeCloud(id, null, "") { talk.start(id, private.value) }
+        talk.start(id, private.value)
     }
 
     /** What was said is an ordinary chat. */
@@ -408,15 +366,14 @@ class ChatViewModel @Inject constructor(
     /** The model that would get the next message, loaded or not. */
     private val reader: Flow<Reader?> = runners.currentModel.distinctUntilChanged().flatMapLatest { model ->
         if (model == null) return@flatMapLatest flowOf(null)
-        val runner = runners.of(model)
+        val runner = runners.local
         val ready = runner.state.map { state -> (state as? RunnerState.Ready)?.takeIf { it.model.id == model.id } }.distinctUntilChanged()
         combine(ready, settings.modelSettings) { loaded, all ->
-            val remote = withContext(Dispatchers.IO) { library.remote(model) }
             Reader(
-                name = remote?.model ?: model.name,
-                contextSize = loaded?.info?.contextSize ?: remote?.contextSize ?: contextSizeOf(ModelSettings.fromJson(model.settings).over(all), model.contextLength),
-                senses = loaded?.info?.senses ?: Senses(remote?.sees ?: model.sees, model.hears),
-                engine = loaded?.engine, cloud = runner.cloud, price = remote?.promptPrice,
+                name = model.name,
+                contextSize = loaded?.info?.contextSize  ?: contextSizeOf(ModelSettings.fromJson(model.settings).over(all), model.contextLength),
+                senses = loaded?.info?.senses ?: Senses(model.sees, model.hears),
+                engine = loaded?.engine,
             )
         }
     }
@@ -429,7 +386,7 @@ class ChatViewModel @Inject constructor(
     ) { reader, (model, all), (chat, private, project), _ ->
         if (reader == null) return@combine Before(0, 0)
         val shared = ModelSettings.fromJson(model?.settings).over(all)
-        val fixed = responders.of(if (reader.cloud) runners.cloud else runners.local)
+        val fixed = responders.of(runners.local)
             .instructionTokens(chat?.settings?.over(shared) ?: shared, chat?.temporary ?: private, if (chat == null) project else chat.project, reader.contextSize)
         Before(maxOf(fixed, contextAfter(chat?.messages.orEmpty().map { it.message })), fixed)
     }
@@ -440,7 +397,7 @@ class ChatViewModel @Inject constructor(
         // While the model writes it cannot count, so it does so afterwards.
         val counts = combine(reader, busy, ::Pair).mapLatest { (reader, _) -> reader?.let { it to countFiles(files, it, attachments) } }
         combine(counts, before) { counted, before ->
-            counted?.let { (reader, files) -> DraftTokens(files, reader.contextSize, before.chat, before.fixed, reader.price, reader.cloud) }
+            counted?.let { (reader, files) -> DraftTokens(files, reader.contextSize, before.chat, before.fixed) }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -469,7 +426,7 @@ class ChatViewModel @Inject constructor(
                         listOf(attachments.addDocument(uri))
                     } catch (e: ScannedException) {
                         // Without a text, only a model that can see is of use.
-                        val ready = runner.state.value as? RunnerState.Ready
+                        val ready = runners.local.state.value as? RunnerState.Ready
                         if (ready?.info?.senses?.vision != true) throw e
                         attachments.addScan(uri).also { _notices.send(context.getString(R.string.scan_as_pictures, it.size)) }
                     }
@@ -479,11 +436,11 @@ class ChatViewModel @Inject constructor(
     }
 
     /** Whether the model takes pictures; null when there is none yet. */
-    private fun sees(): Boolean? = (runner.state.value as? RunnerState.Ready)?.info?.senses?.vision ?: currentModel.value?.sees
+    private fun sees(): Boolean? = (runners.local.state.value as? RunnerState.Ready)?.info?.senses?.vision ?: currentModel.value?.sees
 
     /** As pictures and sound, as far as the model can take them in. */
     fun attachVideo(uri: Uri) = prepare {
-        val senses = (runner.state.value as? RunnerState.Ready)?.info?.senses
+        val senses = (runners.local.state.value as? RunnerState.Ready)?.info?.senses
         val model = currentModel.value
         attachments.addVideo(uri, senses?.vision ?: model?.sees ?: false, senses?.audio ?: model?.hears ?: false)
     }
@@ -562,11 +519,7 @@ class ChatViewModel @Inject constructor(
         if (content.isEmpty() && files.isEmpty()) return
         _drafts.value = emptyList()
         val target = openId.value
-        fun back() {
-            _newText.value = content.ifEmpty { null }
-            _drafts.update { files + it }
-        }
-        beforeCloud(target, null, content, files, ::back) { send(content, files, target) }
+        send(content, files, target)
     }
 
     private fun send(content: String, files: List<Attachment>, target: Long?) {
@@ -580,8 +533,7 @@ class ChatViewModel @Inject constructor(
                     val last = chats.threadOnce(id)?.messages?.lastOrNull()?.message
                     chats.addMessage(id, last?.id, Role.USER, content, files)
                 }
-                val responder = responders.of(runners.now())
-                if (responder.runner.cloud) cleared[message.conversationId] = message.id
+                val responder = responders.of(runners.local)
                 responder.runner.ensureLoaded()
                 // The other side may still be writing in this chat.
                 if (responders.writing(message.conversationId) == null && !responder.answer(message) && responder.runner.busy.value && responder.active.value == null) {
@@ -597,42 +549,28 @@ class ChatViewModel @Inject constructor(
     val stronger: StateFlow<InstalledModel?> = combine(open, library.models, runners.currentModel, settings.options) { chat, models, current, options ->
         val last = chat?.messages?.lastOrNull()?.takeIf { it.message.role == Role.ASSISTANT }
         if (last == null || !seemsTooHard(last.message, last.versionIds.size)) null
-        else strongerModel(current, models, largestFittingModel(context), online = !options.privacy.localOnly && !chat.temporary)
+        else strongerModel(current, models, largestFittingModel(context))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Has [model] answer the question above [reply]. Before anything goes online, this always asks. */
+    /** Has [model] answer the question above [reply]. */
     fun answerWith(model: InstalledModel, reply: Message) {
         val question = open.value?.messages?.find { it.message.id == reply.parentId }?.message ?: return
-        val go = {
-            viewModelScope.launch {
-                runners.use(model)
-                val responder = responders.of(runners.of(model))
-                if (model.isRemote) cleared[question.conversationId] = question.id
-                if (responders.writing(question.conversationId) == null) responder.answer(question)
-            }
-            Unit
-        }
-        if (!model.isRemote) return go()
         viewModelScope.launch {
-            val texts = chats.threadOnce(question.conversationId)?.messages.orEmpty().map { it.message.content }
-            _cloudQuestion.value = CloudQuestion(true, withContext(Dispatchers.Default) { texts.any(::seemsSecret) }, go) {}
+            runners.use(model)
+            if (responders.writing(question.conversationId) == null) responder.answer(question)
         }
     }
 
     /** Has the model answer the question above [reply] once more, as a new version. */
     fun regenerate(reply: Message) {
         val question = open.value?.messages?.find { it.message.id == reply.parentId }?.message ?: return
-        beforeCloud(question.conversationId, question.id, "") {
-            if (runner.cloud) cleared[question.conversationId] = question.id
-            if (responders.writing(question.conversationId) == null) responder.answer(question)
-        }
+        if (responders.writing(question.conversationId) == null) responder.answer(question)
     }
 
     /** Answers a message that has no reply yet. */
-    fun answer(question: Message) = beforeCloud(question.conversationId, question.id, "") {
+    fun answer(question: Message) {
         viewModelScope.launch {
-            val responder = responders.of(runners.now())
-            if (responder.runner.cloud) cleared[question.conversationId] = question.id
+            val responder = responders.of(runners.local)
             responder.runner.ensureLoaded()
             if (responders.writing(question.conversationId) == null) responder.answer(question)
         }
@@ -642,15 +580,13 @@ class ChatViewModel @Inject constructor(
     fun edit(message: Message, text: String) {
         val content = text.trim()
         if (content.isEmpty()) return
-        // Without a parent there is nothing before it that could go to a service.
-        beforeCloud(message.conversationId.takeIf { message.parentId != null }, message.parentId, content, message.attachments) { change(message, content) }
+        change(message, content)
     }
 
     private fun change(message: Message, content: String) {
         viewModelScope.launch {
             val changed = chats.addMessage(message.conversationId, message.parentId, Role.USER, content, message.attachments)
-            val responder = responders.of(runners.now())
-            if (responder.runner.cloud) cleared[changed.conversationId] = changed.id
+            val responder = responders.of(runners.local)
             responder.runner.ensureLoaded()
             if (responders.writing(changed.conversationId) == null) responder.answer(changed)
         }

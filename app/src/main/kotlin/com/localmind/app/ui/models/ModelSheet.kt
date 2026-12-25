@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.localmind.app.R
-import com.localmind.app.remote.isRemote
 
 /** Chooses the model for the chat. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,13 +32,8 @@ import com.localmind.app.remote.isRemote
 fun ModelSheet(onDismiss: () -> Unit, onManage: () -> Unit, onSettings: (Long) -> Unit, viewModel: ModelsViewModel = hiltViewModel()) {
     val models by viewModel.models.collectAsStateWithLifecycle()
     val phoneState by viewModel.phoneState.collectAsStateWithLifecycle()
-    val serviceState by viewModel.serviceState.collectAsStateWithLifecycle()
-    val asksService by viewModel.asksService.collectAsStateWithLifecycle()
-    val localOnly by viewModel.localOnly.collectAsStateWithLifecycle()
-    val remotes by viewModel.remotes.collectAsStateWithLifecycle()
     val load = rememberModelLoader(viewModel, onLoading = onDismiss)
 
-    var adding by rememberSaveable { mutableStateOf<String?>(null) }
     val filter = rememberModelFilter()
 
     // With a search, the sheet keeps its height while there are fewer and fewer results, and stays above the keyboard.
@@ -57,11 +51,11 @@ fun ModelSheet(onDismiss: () -> Unit, onManage: () -> Unit, onSettings: (Long) -
                     style = MaterialTheme.typography.headlineSmall,
                 )
             }
-            if (remotes != null) {
-                modelList(models.orEmpty(), remotes.orEmpty(), localOnly, filter, onFind = null, onAdd = { adding = it }) { model, index, count ->
+            run {
+                modelList(models.orEmpty(), filter, onFind = null) { model, index, count ->
                     ModelItem(
-                        model, if (model.isRemote) serviceState else phoneState, index, count, onLoad = { load(model) }, onUnload = { viewModel.unload(model) },
-                        onSettings = { onSettings(model.id) }, onDelete = null, chosen = model.isRemote == asksService, remote = remotes?.get(model.id),
+                        model, phoneState, index, count, onLoad = { load(model) }, onUnload = { viewModel.unload(model) },
+                        onSettings = { onSettings(model.id) }, onDelete = null,
                     )
                 }
             }
@@ -75,5 +69,4 @@ fun ModelSheet(onDismiss: () -> Unit, onManage: () -> Unit, onSettings: (Long) -
             }
         }
     }
-    adding?.let { RemoteDialog({ adding = null }, viewModel, it.ifEmpty { null }) }
 }

@@ -59,7 +59,6 @@ import com.localmind.app.chat.AttachmentStore
 import com.localmind.app.chat.Responders
 import com.localmind.app.model.RunnerState
 import com.localmind.app.model.Runners
-import com.localmind.app.privacy.seemsSecret
 import com.localmind.app.ui.chat.MarkdownText
 import com.localmind.app.ui.chat.Steps
 import com.localmind.app.voice.Talk
@@ -114,17 +113,17 @@ class AssistViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Assisting())
 
-    val approval: StateFlow<PendingApproval?> = runners.current.flatMapLatest { it.approvals.pending }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val approval: StateFlow<PendingApproval?> = runners.local.approvals.pending.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         // The conversation of the last time is over.
         talk.stop()
         talk.forget()
         // It can load while the user speaks or types.
-        viewModelScope.launch { runners.now().ensureLoaded() }
+        viewModelScope.launch { runners.local.ensureLoaded() }
     }
 
-    fun decide(call: String, answer: com.localmind.app.agent.Approval) = runners.current.value.approvals.decide(call, answer)
+    fun decide(call: String, answer: com.localmind.app.agent.Approval) = runners.local.approvals.decide(call, answer)
 
     fun listen() {
         error.value = null
@@ -136,8 +135,7 @@ class AssistViewModel @Inject constructor(
         talk.stop()
         error.value = null
         viewModelScope.launch {
-            val runner = runners.now()
-            if (runner.cloud && settings.options.first().privacy.warnOfSecrets && seemsSecret(text)) return@launch error.emit(context.getString(R.string.talk_secret))
+            val runner = runners.local
             loading.value = true
             runner.ensureLoaded()
             loading.value = false

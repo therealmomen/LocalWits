@@ -38,10 +38,6 @@ data class DraftTokens(
     val before: Int,
     /** Of this, what stays when the oldest messages are left out. */
     val fixed: Int,
-    /** In US dollars for one token, when it is known. */
-    val price: Double?,
-    /** Whether a service gets the message. Unlike the phone, it does not leave out old messages by itself. */
-    val cloud: Boolean,
 ) {
     val total: TokenCount? = files.values.mapNotNull { it.count }.reduceOrNull(TokenCount::plus)
 
@@ -49,8 +45,6 @@ data class DraftTokens(
     val incomplete: Boolean = files.values.any { it.count == null && it.usable }
 
     fun share(count: TokenCount): Float = count.tokens.toFloat() / contextSize
-
-    fun cost(count: TokenCount): Double? = price?.let { it * count.tokens }
 
     /** The chat, the files and a short reply. */
     val needed: Int = before + (total?.tokens ?: 0) + min(REPLY_ROOM, contextSize / 4)
@@ -76,8 +70,6 @@ class Reader(
     val senses: Senses,
     /** Null while the model is not loaded. */
     val engine: Engine?,
-    val cloud: Boolean,
-    val price: Double? = null,
 )
 
 /** The context that a model will have, before it is loaded. */

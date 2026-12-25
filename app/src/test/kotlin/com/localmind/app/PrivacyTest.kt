@@ -12,8 +12,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.localmind.app.chat.AttachmentStore
 import com.localmind.app.privacy.AppLock
 import com.localmind.app.privacy.isOnThisPhone
-import com.localmind.app.privacy.seemsSecret
-import com.localmind.app.privacy.withoutMetadata
 import com.localmind.data.LocalMindDatabase
 import com.localmind.data.chat.Attachment
 import com.localmind.data.chat.ChatRepository
@@ -46,30 +44,6 @@ class PrivacyTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
     @Test
-    fun `only the question before a service is on at first, also with the settings of an older version`() {
-        assertEquals(Privacy(), AppOptions.fromJson("""{"cloud":true}""").privacy)
-        assertEquals(Privacy(false, 0, false, true, false, false, false, false, false, false, false, 0), Privacy())
-        assertTrue(AppOptions.fromJson("""{"cloud":true}""").asksService)
-        assertFalse(AppOptions(cloud = true, privacy = Privacy(localOnly = true)).asksService)
-        assertFalse(AppOptions.fromJson(AppOptions(privacy = Privacy(askBeforeCloud = false)).toJson()).privacy.askBeforeCloud)
-    }
-
-    @Test
-    fun `passwords and keys are found`() {
-        val secrets = listOf(
-            "my password is hunter2", "Password: correcthorse", "API_KEY=abcd1234efgh", "use gsk_abcdefghijklmnop1234567890 for it", "\"token\": \"9f8e7d6c5b\"",
-            "sk-proj-abcdefghijklmnopqrstuvwxyz", "-----BEGIN OPENSSH PRIVATE KEY-----", "ghp_abcdefghijklmnopqrstuvwxyz0123456789", "كلمة السر: 12345678", "الرقم السري هو 4821",
-            "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY",
-        )
-        for (text in secrets) assertTrue(text, seemsSecret(text))
-        val harmless = listOf(
-            "I forgot my password, what can I do?", "the password is wrong", "val password: String", "password: <your password>", "token = getToken()", "How many tokens per second?",
-            "commit 3ad84460000000000000000000000000000000ab", "const apiKey = null", "Make the button bigger", "the pin is broken",
-        )
-        for (text in harmless) assertFalse(text, seemsSecret(text))
-    }
-
-    @Test
     fun `only servers on the phone itself count as local`() {
         for (url in listOf("http://127.0.0.1:8080/mcp", "http://localhost/mcp", "http://[::1]:3000")) assertTrue(url, isOnThisPhone(url))
         for (url in listOf("https://mcp.notion.com/mcp", "http://192.168.1.5/mcp", "http://127.0.0.1.example.com", "http://localhost@example.com/", "nonsense")) assertFalse(url, isOnThisPhone(url))
@@ -88,18 +62,6 @@ class PrivacyTest {
     }
 
     private fun placeIn(bytes: ByteArray) = ExifInterface(bytes.inputStream()).getAttribute(ExifInterface.TAG_GPS_LATITUDE)
-
-    @Test
-    fun `the location of a photo is taken out, and a picture without one stays as it is`() {
-        val file = photo()
-        assertNotNull(placeIn(file.readBytes()))
-        val clean = withoutMetadata(file)
-        assertNull(placeIn(clean))
-        assertNull(ExifInterface(clean.inputStream()).getAttribute(ExifInterface.TAG_MODEL))
-        assertEquals(40, BitmapFactory.decodeByteArray(clean, 0, clean.size).width)
-        file.writeBytes(clean)
-        assertTrue(clean.contentEquals(withoutMetadata(file)))
-    }
 
     @Test
     fun `attached photos have never kept their location`() = runBlocking {

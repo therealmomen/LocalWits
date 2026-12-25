@@ -2,7 +2,6 @@ package com.localmind.app.model
 
 import com.localmind.data.model.UsageDao
 import com.localmind.data.settings.AppOptions
-import com.localmind.app.remote.isRemote
 import com.localmind.app.agent.Approvals
 import com.localmind.app.problems.Problems
 import android.content.Context
@@ -47,7 +46,6 @@ class ModelRunner(
     private val settings: SettingsRepository,
     private val usage: UsageDao,
     /** Whether this side has the models of services. */
-    val cloud: Boolean,
 ) {
     val approvals = Approvals(scope, settings)
 
@@ -79,11 +77,8 @@ class ModelRunner(
         models.find { it.id == id }
     }
 
-    /** Older versions kept only one for both sides. */
-    private fun lastUsed(models: List<InstalledModel>, last: Long?, options: AppOptions): InstalledModel? {
-        val own = models.filter { it.isRemote == cloud }
-        return own.find { it.id == if (cloud) options.lastCloud else options.lastLocal } ?: own.find { it.id == last } ?: own.singleOrNull()
-    }
+    private fun lastUsed(models: List<InstalledModel>, last: Long?, options: AppOptions): InstalledModel? =
+        models.find { it.id == options.lastLocal } ?: models.find { it.id == last } ?: models.singleOrNull()
 
     /** Whether loading this model may end badly; null when it should fit. */
     suspend fun memoryWarning(model: InstalledModel): MemoryWarning? {
@@ -126,7 +121,7 @@ class ModelRunner(
                 _state.update { if (it is RunnerState.Loading && it.model.id == model.id) it.copy(progress = progress) else it }
             }
             _state.value = RunnerState.Ready(model, info, CountingEngine(engine) { stats -> scope.launch { usage.add(usageOf(model.name, stats)) } }, config)
-            settings.changeOptions { if (cloud) it.copy(lastCloud = model.id) else it.copy(lastLocal = model.id) }
+            settings.changeOptions { it.copy(lastLocal = model.id) }
             library.setThinkingLevels(model.id, info.thinkingLevels)
         } catch (e: EngineException) {
             Problems.add("Loading ${model.name}", e.message.orEmpty(), e)
@@ -155,7 +150,7 @@ class ModelRunner(
     private fun replaceJob(state: RunnerState, work: suspend () -> Unit) {
         val previous = job
         _state.value = state
-        if (state is RunnerState.Loading && !cloud) ModelService.start(context)
+        if (state is RunnerState.Loading) ModelService.start(context)
         job = scope.launch {
             previous?.cancelAndJoin()
             engineInUse?.unload()

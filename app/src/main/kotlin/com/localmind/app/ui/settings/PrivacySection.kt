@@ -93,14 +93,6 @@ class PrivacyViewModel @Inject constructor(
     fun setLocalOnly(on: Boolean) {
         scope.launch {
             settings.changeOptions { it.copy(privacy = it.privacy.copy(localOnly = on)) }
-            if (on) {
-                responders.of(runners.cloud).run {
-                    closeAside()
-                    stop()
-                }
-                goals.interruptCloud()
-                runners.cloud.unload()
-            }
             servers.reconnect() // each server is now allowed or not
         }
     }
@@ -176,10 +168,6 @@ internal fun PrivacySection(viewModel: PrivacyViewModel = hiltViewModel()) {
         )
     }
     SwitchItem(R.string.local_only, R.string.local_only_body, index++, count, privacy.localOnly, viewModel::setLocalOnly)
-    SwitchItem(R.string.ask_before_cloud, R.string.ask_before_cloud_body, index++, count, privacy.askBeforeCloud) { on -> viewModel.change { it.copy(askBeforeCloud = on) } }
-    SwitchItem(R.string.cloud_no_memory, R.string.cloud_no_memory_body, index++, count, privacy.cloudWithoutMemory) { on -> viewModel.change { it.copy(cloudWithoutMemory = on) } }
-    SwitchItem(R.string.warn_secrets, R.string.warn_secrets_body, index++, count, privacy.warnOfSecrets) { on -> viewModel.change { it.copy(warnOfSecrets = on) } }
-    SwitchItem(R.string.clean_photos, R.string.clean_photos_body, index++, count, privacy.cleanPhotos) { on -> viewModel.change { it.copy(cleanPhotos = on) } }
     SwitchItem(R.string.hide_screen, R.string.hide_screen_body, index++, count, privacy.hideScreen) { on -> viewModel.change { it.copy(hideScreen = on) } }
     SwitchItem(R.string.hide_notifications, R.string.hide_notifications_body, index++, count, privacy.hideNotificationText, viewModel::hideNotificationText)
     SwitchItem(R.string.quiet_keyboard, R.string.quiet_keyboard_body, index++, count, privacy.quietKeyboard) { on -> viewModel.change { it.copy(quietKeyboard = on) } }

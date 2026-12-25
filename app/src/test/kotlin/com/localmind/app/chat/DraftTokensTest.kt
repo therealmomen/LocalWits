@@ -12,8 +12,8 @@ import org.junit.Test
 class DraftTokensTest {
     private fun file(name: String) = Attachment(Attachment.Kind.DOCUMENT, name, name)
 
-    private fun draft(vararg counts: TokenCount?, before: Int = 500, fixed: Int = 500, price: Double? = null) =
-        DraftTokens(counts.withIndex().associate { (i, count) -> file("$i") to FileTokens(count) }, 4_096, before, fixed, price, cloud = false)
+    private fun draft(vararg counts: TokenCount?, before: Int = 500, fixed: Int = 500) =
+        DraftTokens(counts.withIndex().associate { (i, count) -> file("$i") to FileTokens(count) }, 4_096, before, fixed)
 
     @Test
     fun `pictures cost what the documentation of Claude says`() {
@@ -47,13 +47,6 @@ class DraftTokensTest {
         assertEquals(Fit.FITS, draft(TokenCount(1_000, true)).fit)
         assertEquals(Fit.LOSES_OLD_MESSAGES, draft(TokenCount(1_000, true), before = 3_000).fit)
         assertEquals(Fit.TOO_LARGE, draft(TokenCount(3_500, true)).fit)
-    }
-
-    @Test
-    fun `the cost follows the price`() {
-        val draft = draft(TokenCount(1_000, false), price = 2e-6)
-        assertEquals(0.002, draft.cost(draft.total!!)!!, 1e-9)
-        assertNull(draft(TokenCount(1_000, false)).cost(TokenCount(1, true)))
     }
 
     @Test

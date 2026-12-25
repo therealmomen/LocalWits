@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.update
 import com.localmind.data.chat.ToolRecord
 import com.localmind.app.chat.ActiveReply
 import com.localmind.app.agent.AppTools
-import com.localmind.app.remote.isRemote
 import com.localmind.data.chat.Attachment
 import android.content.Context
 import android.media.AudioAttributes
@@ -23,7 +22,6 @@ import com.localmind.app.model.ModelLibrary
 import com.localmind.app.model.ModelRunner
 import com.localmind.app.model.RunnerState
 import com.localmind.app.model.Runners
-import com.localmind.app.privacy.seemsSecret
 import com.localmind.data.chat.ChatRepository
 import com.localmind.data.chat.Message
 import com.localmind.data.chat.Role
@@ -183,8 +181,8 @@ class Talk @Inject constructor(
 
     /** Loads the model for conversations, if the user has chosen one, or else that of the chat. */
     private suspend fun ready(): ModelRunner = loading.withLock {
-        val chosen = settings.options.first().talkModel?.let { library.find(it) }?.takeIf { !it.isRemote }
-        val runner = if (chosen == null) runners.now() else runners.local
+        val chosen = settings.options.first().talkModel?.let { library.find(it) }
+        val runner = runners.local
         _runner.value = runner
         if (chosen != null && !runners.isLoaded(chosen)) {
             val last = runner.currentModel.first()?.id
@@ -260,7 +258,7 @@ class Talk @Inject constructor(
         hearing = result
         val watching = launch { ear.text.collect { if (!it.isNullOrBlank()) onText(it) } }
         try {
-            ear.start(settings.options.first().onlineSpeech, language()) { result.complete(it) }
+            ear.start(language()) { result.complete(it) }
             result.await()
         } finally {
             watching.cancel()
@@ -285,9 +283,6 @@ class Talk @Inject constructor(
         val asked = SystemClock.elapsedRealtime()
         _state.value = TalkState.Thinking(question)
         val runner = ready()
-        if (runner.cloud && settings.options.first().privacy.warnOfSecrets && seemsSecret(question)) {
-            throw TalkFailure(context.getString(R.string.talk_secret))
-        }
         voice.prepare(language())?.let { throw TalkFailure(it) }
         if (runner.state.value !is RunnerState.Ready) throw TalkFailure((runner.state.value as? RunnerState.Failed)?.message ?: context.getString(R.string.goal_no_model))
         val message = add(question)

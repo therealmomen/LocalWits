@@ -120,11 +120,6 @@ class GoalRunner @Inject constructor(
     /** Stops for now; it goes on by itself. */
     fun interrupt() = stop(GoalState.WAITING)
 
-    /** For when services are blocked. */
-    fun interruptCloud() {
-        if (runner.cloud) interrupt()
-    }
-
     private fun stop(state: GoalState) {
         if (_active.value == null) return
         stopAs = state
@@ -134,12 +129,12 @@ class GoalRunner @Inject constructor(
     }
 
     private suspend fun work(goal: Goal) {
-        runner = runners.of(goal.cloud)
+        runner = runners.local
         _active.value = ActiveGoal(goal.id)
         val before = goal.nextRunAt
         val run = try {
             // A repeated goal makes a new plan each time, because the last one may not fit any more.
-            val tools = toolbox.tools(alone = true, cloud = goal.cloud)
+            val tools = toolbox.tools(alone = true)
             val ready = model() ?: return needsUser(goal, context.getString(R.string.goal_no_model))
             GoalRun(
                 goal,
@@ -190,7 +185,7 @@ class GoalRunner @Inject constructor(
     }
 
     private suspend fun <T> withModel(work: suspend (RunnerState.Ready) -> T): T {
-        while (heat.status.value >= Heat.HOT && stopAs == null && !runner.cloud && settings.options.first().heatProtection) delay(2_000)
+        while (heat.status.value >= Heat.HOT && stopAs == null && settings.options.first().heatProtection) delay(2_000)
         while (!runner.reserve()) {
             if (stopAs != null) throw Stopped()
             withTimeoutOrNull(1_000) { runner.busy.first { !it } }
@@ -205,7 +200,7 @@ class GoalRunner @Inject constructor(
 
     private suspend fun background(goal: Goal, contextSize: Int): String =
         "Now it is ${LocalDateTime.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", Locale.ENGLISH))}." +
-            (if (!settings.agent.first().useMemory || runner.cloud && settings.options.first().privacy.cloudWithoutMemory) "" else memoryText(memory.knownFor(goal.objective, contextSize / 3))).let { if (it.isEmpty()) "" else "\n$it" }
+            (if (!settings.agent.first().useMemory) "" else memoryText(memory.knownFor(goal.objective, contextSize / 3))).let { if (it.isEmpty()) "" else "\n$it" }
 
     private suspend fun request(ready: RunnerState.Ready, system: String, task: String): GenerationRequest {
         val own = runner.settingsFor(ready.model)
@@ -250,7 +245,7 @@ class GoalRunner @Inject constructor(
                 }
             },
             generate = { done, now, mustCall ->
-                while (heat.status.value >= Heat.HOT && stopAs == null && !runner.cloud && settings.options.first().heatProtection) delay(2_000)
+                while (heat.status.value >= Heat.HOT && stopAs == null && settings.options.first().heatProtection) delay(2_000)
                 generate(ready, request.round(done, now, mustCall, ready.model.supportsTools, contextSize))
             },
             onSteps = {

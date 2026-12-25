@@ -138,9 +138,9 @@ class AgentsViewModel @Inject constructor(
     val goals: StateFlow<List<Goal>> = goalStore.all.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val activeGoal: StateFlow<ActiveGoal?> = goalRunner.active
     val approval: StateFlow<PendingApproval?> =
-        combine(goalRunner.active, runners.local.approvals.pending, runners.cloud.approvals.pending) { goal, local, cloud ->
+        combine(goalRunner.active, runners.local.approvals.pending) { goal, local ->
             val calls = goal?.steps.orEmpty().flatMap { it.calls }.map { it.id }
-            listOfNotNull(local, cloud).find { it.call.id in calls }
+            listOfNotNull(local).find { it.call.id in calls }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun decide(callId: String, answer: Approval) = runners.all.map { it.approvals }.filter { it.pending.value == approval.value }.forEach { it.decide(callId, answer) }

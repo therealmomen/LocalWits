@@ -66,52 +66,44 @@ internal fun List<Usage>.sum(): Usage = reduce { a, b ->
     )
 }
 
-/** What the models did: money and limits matter with a service, time and speed on the phone. */
+/** What the models did: how much, how long and how fast. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UsageSheet(onDismiss: () -> Unit, viewModel: UsageViewModel = hiltViewModel()) {
-    var cloud by rememberSaveable { mutableStateOf(false) }
     val period by viewModel.period.collectAsStateWithLifecycle()
     val all by viewModel.usage.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.usage), style = MaterialTheme.typography.headlineSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!cloud, { cloud = false }, { Text(stringResource(R.string.on_this_phone)) })
-                FilterChip(cloud, { cloud = true }, { Text(stringResource(R.string.online)) })
-            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (choice in Period.entries) FilterChip(period == choice, { viewModel.period.value = choice }, { Text(stringResource(choice.label)) })
             }
-            val rows = all.orEmpty().filter { it.service.isNotEmpty() == cloud }
+            val rows = all.orEmpty().filter { it.service.isEmpty() }
             if (rows.isEmpty()) {
                 if (all != null) Text(stringResource(R.string.usage_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 return@Column
             }
-            Numbers(rows.sum(), cloud)
+            Numbers(rows.sum())
             for ((_, days) in rows.groupBy { it.service to it.model }.entries.sortedByDescending { (_, days) -> days.sumOf { it.replyTokens } }) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 val sum = days.sum()
                 Text(sum.model, style = MaterialTheme.typography.titleMedium)
-                if (cloud) Text(sum.service, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Numbers(sum, cloud)
+                Numbers(sum)
             }
-            if (cloud) Text(stringResource(R.string.usage_cost_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = viewModel::clear) { Text(stringResource(R.string.usage_clear)) }
         }
     }
 }
 
 @Composable
-private fun Numbers(sum: Usage, cloud: Boolean) {
+private fun Numbers(sum: Usage) {
     Line(R.string.usage_requests, sum.requests.toString())
-    if (cloud) Line(R.string.stat_cost, sum.cost?.let(::dollars) ?: stringResource(R.string.not_told))
     Line(R.string.tokens_read, shortNumber(sum.promptTokens))
-    if (sum.cachedTokens > 0) Line(if (cloud) R.string.tokens_cached else R.string.stat_cached, shortNumber(sum.cachedTokens))
+    if (sum.cachedTokens > 0) Line(R.string.stat_cached, shortNumber(sum.cachedTokens))
     Line(R.string.tokens_written, shortNumber(sum.replyTokens))
     if (sum.thinkingTokens > 0) Line(R.string.tokens_thinking, shortNumber(sum.thinkingTokens))
     if (sum.replyMillis > 0) Line(R.string.usage_speed, stringResource(R.string.speed, decimal(sum.replyTokens * 1000f / sum.replyMillis)))
-    if (!cloud) {
+    run {
         val read = sum.promptTokens - sum.cachedTokens
         if (sum.promptMillis > 0 && read > 0) Line(R.string.usage_prompt_speed, stringResource(R.string.speed, decimal(read * 1000f / sum.promptMillis)))
         Line(R.string.usage_time, stringResource(R.string.minutes_value, decimal((sum.replyMillis + sum.promptMillis) / 60_000f)))

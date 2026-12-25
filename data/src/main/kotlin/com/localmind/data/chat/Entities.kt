@@ -110,11 +110,9 @@ data class ReplyTotals(
     val guessedTokens: Long = 0,
 ) {
     operator fun plus(stats: GenerationStats): ReplyTotals {
-        val remote = stats.remote
-        return ReplyTotals(
-            rounds + 1, promptTokens + stats.promptTokens, cachedTokens + stats.cachedTokens, replyTokens + stats.replyTokens, thinkingTokens + (remote?.thinkingTokens ?: 0),
-            remote?.service ?: service, remote?.servedBy ?: servedBy, remote?.cost?.plus(cost ?: 0.0) ?: cost, costIsEstimate || remote?.costIsEstimate == true,
-            waitedMillis + (remote?.waitedMillis ?: 0), remote?.requestsLeft ?: requestsLeft, remote?.requestsLimit ?: requestsLimit, remote?.tokensLeft ?: tokensLeft, remote?.tokensLimit ?: tokensLimit, guessedTokens + stats.guessedTokens,
+        return copy(
+            rounds = rounds + 1, promptTokens = promptTokens + stats.promptTokens, cachedTokens = cachedTokens + stats.cachedTokens,
+            replyTokens = replyTokens + stats.replyTokens, guessedTokens = guessedTokens + stats.guessedTokens,
         )
     }
 }

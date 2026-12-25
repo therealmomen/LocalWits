@@ -33,7 +33,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.localmind.app.ui.components.LocalDockSpace
 import com.localmind.app.ui.models.ModelSheet
-import com.localmind.app.ui.theme.LaneTheme
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
@@ -136,22 +135,18 @@ fun ChatScreen(onFillScreen: (Boolean) -> Unit, onManageModels: () -> Unit, onMo
                 }
             },
             detailPane = {
-                val online by viewModel.online.collectAsStateWithLifecycle()
                 FocusSafePane {
-                    LaneTheme(online) {
-                        TalkScreen(viewModel.talk, onClose = viewModel::endTalk)
-                        ConversationPane(
-                            conversation = conversation,
-                            runnerState = runnerState,
-                            online = online,
-                            activeReply = activeReply,
-                            viewModel = viewModel,
-                            actions = actions,
-                            onBack = if (listVisible) null else ({ scope.launch { navigator.navigateBack() } }),
-                            onChooseModel = { choosingModel = true },
-                            onModelSettings = onModelSettings,
-                        )
-                    }
+                    TalkScreen(viewModel.talk, onClose = viewModel::endTalk)
+                    ConversationPane(
+                        conversation = conversation,
+                        runnerState = runnerState,
+                        activeReply = activeReply,
+                        viewModel = viewModel,
+                        actions = actions,
+                        onBack = if (listVisible) null else ({ scope.launch { navigator.navigateBack() } }),
+                        onChooseModel = { choosingModel = true },
+                        onModelSettings = onModelSettings,
+                    )
                 }
             },
         )

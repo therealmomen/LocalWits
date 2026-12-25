@@ -47,18 +47,14 @@ phone, chats work without internet.
 - **Search on the phone** in your documents and chats, with three ways that you switch on and off, alone or together, in the
   settings or with `/engine`: words (the index of SQLite), similar spelling, and meaning, also across languages (sqlite-vec
   with a small model of 121 MB that you download once).
-- **Online models** of API services such as Groq, OpenRouter or NVIDIA NIM with your own key, in one list with the models on
-  the phone. An icon and a color show in each chat who answers, and the app asks before a chat leaves the phone. Both kinds
-  can work at the same time and in the background.
 - **Web search** without a key: Mwmbl, Wikipedia and GitHub are asked at the same time and their results merged. When a
   result is clearly about the question, its page is read for the passage that answers. On 20 questions that were not used to
   build it, the answer was in the results 15 times, at 21 KB of internet for each search on average, and up to 69 KB. You.com
   finds more and also needs no key; it is off until you switch it on, as it may train its models with what is searched for.
   With your own key, Tavily or Brave is asked first.
 - **Code:** projects in which a model writes, runs and repairs code (HTML and JavaScript), with a canvas to review it.
-- **Tokens before you send:** each attached file shows how many tokens it takes, its share of the context and, for services
-  with known prices, about what it costs.
-- **Privacy switches,** all optional: app lock, local only, questions before something leaves the phone, private chats,
+- **Tokens before you send:** each attached file shows how many tokens it takes, its share of the context.
+- **Privacy switches,** all optional: app lock, local only, private chats,
   deletion of old chats.
 
 ## How it compares
@@ -83,11 +79,11 @@ is missing. Corrections are welcome as an issue.
 | Goals in the background, sub-agents | Yes | – | – | – | – | – |
 | Reads PDF, Word, Excel, PowerPoint | All four, and scans | – | – | PDF and text files | – | – |
 | Hands-free voice conversation | Experimental | Dictation and reading aloud | Plus | Pro | Dictation | Yes |
-| Online models with your own key | Yes | – | Remote servers | Servers with the OpenAI API | – | – |
+| Online models with your own key | No | – | Remote servers | Servers with the OpenAI API | – | – |
 | Server for other apps | Yes | – | Plus | – | Yes | Yes |
 
 **Choose LocalWits** if you want an assistant that acts: tools, MCP, skills, goals and control of the phone, with every permission in your
-hands, and models of two formats and online services in one list.
+hands, and models of two formats in one list.
 
 **Choose another one** if you need an iPhone app, pictures made on the phone, GGUF models on the graphics chip, or an app that has been
 used on many phones for a long time. LocalWits is new, is not in an app store, and was tested on one phone, a Redmi Note 15 Pro 5G,
@@ -110,8 +106,8 @@ billion parameters.
 ## Privacy
 
 Chats, files and settings stay on the phone. The internet is used only for what you ask for: finding and downloading
-models, tools and skills that need it, MCP servers, API services and remote models. Keys are encrypted with the Android Keystore.
-Speech recognition stays on the phone unless you allow the online one.
+models, tools and skills that need it, and MCP servers. Models always run on the phone. Keys are encrypted with the Android Keystore.
+Speech recognition always stays on the phone.
 
 The web search sends what is searched for, and as every request your internet address, to its sources. Results come from
 [Mwmbl](https://mwmbl.org) (CC BY-NC-SA 4.0), [Wikipedia](https://www.wikipedia.org) (CC BY-SA) and
@@ -146,7 +142,7 @@ This needs the Android SDK with platform 37.2, NDK 30.0.16248370 and CMake 3.31.
 
 ### Releases
 
-Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.14.1`. The
+Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.15.0`. The
 workflow tests, builds and signs the APK and makes a draft of the release, to look at before it is public. It needs these secrets:
 `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them it builds
 an unsigned APK, which Android does not install, and makes no release.

@@ -1,6 +1,5 @@
 package com.localmind.app.ui.chat
 
-import com.localmind.app.remote.isRemote
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -70,7 +69,6 @@ import com.localmind.app.ui.code.CodeCanvas
 import com.localmind.app.ui.code.ProjectSheet
 import com.localmind.app.ui.code.ProjectViewModel
 import com.localmind.app.ui.components.ErrorText
-import com.localmind.app.ui.components.LaneIcon
 import com.localmind.data.chat.ConversationThread
 import com.localmind.data.chat.Message
 import com.localmind.data.chat.MessageStats
@@ -86,7 +84,6 @@ internal val ContentWidth = 720.dp
 internal fun ConversationPane(
     conversation: ConversationThread?,
     runnerState: RunnerState,
-    online: Boolean,
     activeReply: ActiveReply?,
     viewModel: ChatViewModel,
     actions: ConversationActions,
@@ -104,7 +101,6 @@ internal fun ConversationPane(
     val canAnswer = runnerState is RunnerState.Ready && !busy && active == null
     val private by viewModel.private.collectAsStateWithLifecycle()
     val canBeNormal by viewModel.canBeNormal.collectAsStateWithLifecycle()
-    val cloudQuestion by viewModel.cloudQuestion.collectAsStateWithLifecycle()
     val aside by viewModel.aside.collectAsStateWithLifecycle()
     val model by viewModel.currentModel.collectAsStateWithLifecycle()
     val stronger by viewModel.stronger.collectAsStateWithLifecycle()
@@ -177,7 +173,7 @@ internal fun ConversationPane(
                 stronger?.takeIf { active == null }?.let { better ->
                     item {
                         TextButton(onClick = { messages.lastOrNull()?.let { viewModel.answerWith(better, it.message) } }) {
-                            Text(stringResource(if (better.isRemote) R.string.try_online_model else R.string.try_stronger_model, better.name))
+                            Text(stringResource(R.string.try_stronger_model, better.name))
                         }
                     }
                 }
@@ -211,7 +207,7 @@ internal fun ConversationPane(
                 }
             }
             (runnerState as? RunnerState.Failed)?.let { ErrorText(it.message, Modifier.widthIn(max = ContentWidth).padding(horizontal = 16.dp)) }
-            ModelBar(runnerState, online, model?.name, onChooseModel)
+            ModelBar(runnerState, model?.name, onChooseModel)
             Composer(
                 conversationId = conversation?.id,
                 writing = activeReply != null,
@@ -256,7 +252,6 @@ internal fun ConversationPane(
             )
         }
     }
-    cloudQuestion?.let { CloudQuestionDialog(it, viewModel::answerCloud) }
     aside?.let { AsideSheet(it, viewModel::closeAside) }
     statsOf?.let { StatsSheet(it, onDismiss = { statsOf = null }) }
 }
@@ -291,9 +286,9 @@ private fun FollowEnd(state: LazyListState, conversationId: Long?, lastMessageId
 
 /** Tells who answers. [next] is the name of a model that loads by itself with the next message. */
 @Composable
-internal fun ModelBar(state: RunnerState, online: Boolean, next: String? = null, onClick: () -> Unit) {
+internal fun ModelBar(state: RunnerState, next: String? = null, onClick: () -> Unit) {
     TextButton(onClick = onClick, Modifier.widthIn(max = ContentWidth)) {
-        LaneIcon(online, Modifier.size(18.dp), LocalContentColor.current)
+        Icon(painterResource(R.drawable.ic_smartphone), null, Modifier.size(18.dp))
         Text(
             when (state) {
                 RunnerState.Idle -> next ?: stringResource(R.string.choose_model)

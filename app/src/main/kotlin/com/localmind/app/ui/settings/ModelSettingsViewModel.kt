@@ -83,7 +83,7 @@ class ModelSettingsViewModel @Inject constructor(
         else -> flowOf(null)
     }
     /** Of the model, or that of the home screen on the page for all models. */
-    private val runner: Flow<ModelRunner> = combine(model, runners.current) { model, current -> model?.let(runners::of) ?: current }.distinctUntilChanged()
+    private val runner: Flow<ModelRunner> = flowOf(runners.local)
     private val chat = if (chatId == null) flowOf(null) else chats.thread(chatId).map { it?.settings }.distinctUntilChanged()
 
     // Shown at once; storing takes a moment, and must not be cut off when the page closes.
@@ -160,7 +160,7 @@ class ModelSettingsViewModel @Inject constructor(
         scope.launch {
             val current = model.first() ?: return@launch
             // The loaded model still reads from the file.
-            val runner = runners.of(current)
+            val runner = runners.local
             if ((runner.state.value as? RunnerState.Ready)?.model?.id == current.id) runner.unload()
             library.removeProjector(current)
         }

@@ -23,9 +23,9 @@ import javax.inject.Singleton
 class Goals @Inject constructor(@param:ApplicationContext private val context: Context, private val dao: GoalDao, private val settings: SettingsRepository) {
     val all: Flow<List<Goal>> = dao.observeAll()
 
-    suspend fun add(objective: String, repeatMinutes: Long?, startInMinutes: Long = 0, cloud: Boolean? = null, plan: List<String> = emptyList()) {
+    suspend fun add(objective: String, repeatMinutes: Long?, startInMinutes: Long = 0, plan: List<String> = emptyList()) {
         val now = System.currentTimeMillis()
-        dao.insert(Goal(objective = objective.trim(), repeatMinutes = repeatMinutes?.coerceAtLeast(LEAST_MINUTES), nextRunAt = now + startInMinutes * 60_000, createdAt = now, cloud = cloud ?: settings.options.first().asksService, plan = plan.joinToString("\n") { it.replace("\n", " ") }.ifEmpty { null }))
+        dao.insert(Goal(objective = objective.trim(), repeatMinutes = repeatMinutes?.coerceAtLeast(LEAST_MINUTES), nextRunAt = now + startInMinutes * 60_000, createdAt = now, plan = plan.joinToString("\n") { it.replace("\n", " ") }.ifEmpty { null }))
         schedule()
     }
 

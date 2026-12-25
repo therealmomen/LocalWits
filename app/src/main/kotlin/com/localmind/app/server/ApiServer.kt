@@ -11,7 +11,6 @@ import com.localmind.app.chat.sampling
 import com.localmind.app.di.AppScope
 import com.localmind.app.model.ModelService
 import com.localmind.app.model.RunnerState
-import com.localmind.app.remote.text
 import com.localmind.data.SecretStore
 import com.localmind.data.settings.SettingsRepository
 import com.localmind.engine.EngineException
@@ -94,7 +93,7 @@ class ApiServer @Inject constructor(
                     ServerStatus.Failed(e.message.orEmpty())
                 }
             }
-            runners.now().ensureLoaded()
+            runners.local.ensureLoaded()
         }
     }
 
@@ -144,7 +143,7 @@ class ApiServer @Inject constructor(
         } ?: throw BadRequest(400, "The body is not a JSON object")
 
         val wanted = (json["model"] as? JsonPrimitive)?.contentOrNull
-        val runner = runners.all.find { (it.state.value as? RunnerState.Ready)?.model?.name == wanted } ?: runners.now()
+        val runner = runners.all.find { (it.state.value as? RunnerState.Ready)?.model?.name == wanted } ?: runners.local
         val files = mutableListOf<File>()
         // The chat of the user or another client may be using the model.
         withTimeoutOrNull(WAIT_MILLIS) {

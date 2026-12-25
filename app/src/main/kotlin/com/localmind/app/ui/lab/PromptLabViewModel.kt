@@ -57,8 +57,7 @@ class PromptLabViewModel @Inject constructor(
     private val changes = MutableStateFlow(ModelSettings())
     private val _results = MutableStateFlow<List<LabResult>>(emptyList())
     private val _running = MutableStateFlow(false)
-    private val runner = runners.current.value
-    val online = runner.cloud
+    private val runner = runners.local
     private val _notices = Channel<String>(Channel.BUFFERED)
 
     val notices: Flow<String> = _notices.receiveAsFlow()

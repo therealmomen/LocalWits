@@ -109,7 +109,7 @@ class BenchmarkViewModel @Inject constructor(
         val model = model.value ?: return
         _warning.value = null
         viewModelScope.launch {
-            val runner = runners.of(model)
+            val runner = runners.local
             val loaded = (runner.state.value as? RunnerState.Ready)?.model?.id == model.id
             val short = if (anyway || loaded) null else runner.memoryWarning(model)
             if (short != null) _warning.value = short else benchmarks.start(model, _plan.value)
@@ -131,7 +131,7 @@ class BenchmarkViewModel @Inject constructor(
         viewModelScope.launch {
             val model = library.find(modelId) ?: return@launch
             library.setSettings(modelId, ModelSettings.fromJson(model.settings).copy(threads = threads, batchThreads = batchThreads))
-            val runner = runners.of(model)
+            val runner = runners.local
             val ready = runner.state.value as? RunnerState.Ready
             if (ready?.model?.id == modelId && !runner.busy.value) runner.load(ready.model)
         }

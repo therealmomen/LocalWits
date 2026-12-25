@@ -24,7 +24,7 @@ body:
     id: model
     attributes:
       label: Model
-      description: Its name, and whether it is a GGUF or LiteRT file or belongs to a service
+      description: Its name, and whether it is a GGUF or LiteRT file
   - type: textarea
     id: problems
     attributes:

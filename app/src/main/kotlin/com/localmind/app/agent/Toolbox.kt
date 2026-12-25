@@ -46,16 +46,16 @@ class Toolbox @Inject constructor(
      * By the names that the model knows them by. A [private] chat has no access to what the app knows about the user. A model
      * that works [alone] cannot start goals. The names of the [first] tools are not changed.
      */
-    suspend fun tools(chatId: Long? = null, private: Boolean = false, alone: Boolean = false, first: List<AgentTool> = emptyList(), cloud: Boolean = false): Map<String, AgentTool> {
+    suspend fun tools(chatId: Long? = null, private: Boolean = false, alone: Boolean = false, first: List<AgentTool> = emptyList()): Map<String, AgentTool> {
         val options = settings.options.first()
         val privacy = options.privacy
-        val searchable = options.search.any && !(cloud && privacy.cloudWithoutMemory)
+        val searchable = options.search.any
         // Without the memory, a model of a service cannot change it either.
-        val current = agentSettings().let { if (cloud && privacy.cloudWithoutMemory) it.copy(useMemory = false) else it }
-        val own = if (stage != null || cloud && privacy.cloudWithoutMemory) emptyList() else personal.tools(current.personal)
+        val current = agentSettings()
+        val own = if (stage != null) emptyList() else personal.tools(current.personal)
         val builtIn = app.all + own + if (current.shizuku) phone.all else emptyList()
         val allowed = current.withoutWeb(privacy.localOnly)
-        val all = named(first + (builtIn + this.own.tools(current, chatId, private && stage == null, alone, cloud, searchable) + troubleshoot).filter { it.key !in allowed.disabledTools } + skills.tools(allowed) + servers.tools())
+        val all = named(first + (builtIn + this.own.tools(current, chatId, private && stage == null, alone, searchable) + troubleshoot).filter { it.key !in allowed.disabledTools } + skills.tools(allowed) + servers.tools())
         return stage?.let { stage -> all.mapValues { (name, tool) -> stage.play(name, tool) } } ?: all
     }
 

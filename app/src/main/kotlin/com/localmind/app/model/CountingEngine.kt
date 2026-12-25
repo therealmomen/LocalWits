@@ -25,7 +25,7 @@ internal class CountingEngine(private val engine: Engine, private val onDone: (G
 }
 
 internal fun usageOf(model: String, stats: GenerationStats, day: Long = LocalDate.now().toEpochDay()) = Usage(
-    day, stats.remote?.service.orEmpty(), model, requests = 1, promptTokens = stats.promptTokens.toLong(), cachedTokens = stats.cachedTokens.toLong(),
-    replyTokens = stats.replyTokens.toLong(), thinkingTokens = stats.remote?.thinkingTokens?.toLong() ?: 0, replyMillis = stats.replyMillis, promptMillis = stats.promptMillis,
-    cost = stats.remote?.cost,
+    day, "", model, requests = 1, promptTokens = stats.promptTokens.toLong(), cachedTokens = stats.cachedTokens.toLong(),
+    replyTokens = stats.replyTokens.toLong(), thinkingTokens = 0, replyMillis = stats.replyMillis, promptMillis = stats.promptMillis,
+    cost = null,
 )

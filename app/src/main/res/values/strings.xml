@@ -95,7 +95,6 @@
     <string name="delete_model">Delete model</string>
     <string name="delete_model_question">Delete model?</string>
     <string name="delete_model_body">The file of %1$s will be deleted from this app.</string>
-    <string name="delete_remote_body">%1$s will be removed from the list. You can add it again. Your chats stay.</string>
 
     <string name="statistics">Statistics</string>
     <string name="details">Details</string>
@@ -109,7 +108,6 @@
     <string name="battery_value">%1$d%%, %2$s °C</string>
     <string name="backend_value">%1$s, %2$d threads</string>
     <string name="stat_model">Model</string>
-    <string name="stat_backend">Runs on</string>
     <string name="stat_reply">Reply</string>
     <string name="stat_time">Writing time</string>
     <string name="stat_first_token">Time to first token</string>
@@ -212,7 +210,6 @@
     <string name="batch_size">Batch size</string>
     <string name="batch_size_body">Tokens read at once</string>
     <string name="try_stronger_model">Not good enough? Try %1$s</string>
-    <string name="try_online_model">Not good enough? Try %1$s online</string>
     <string name="advice_size">On this phone, models of up to %1$s run well.</string>
     <string name="advice_two">Of yours, %1$s is quickest and %2$s is best for hard questions.</string>
     <string name="advice_context">%1$s can keep a context of %2$s tokens.</string>
@@ -260,8 +257,6 @@
     <string name="catalog_offline">Hugging Face cannot be reached.</string>
     <string name="catalog_busy">Hugging Face does not answer properly at the moment.</string>
     <string name="try_again">Try again</string>
-    <string name="online">Online</string>
-    <string name="connect">Connect</string>
     <string name="on_this_phone">On this phone</string>
     <string name="downloading">Downloading</string>
     <string name="needs_login">Needs a login</string>
@@ -537,14 +532,7 @@
     <string name="delete_skill">Delete skill</string>
     <string name="close">Close</string>
 
-    <string name="add_remote">Connect a service or server</string>
-    <string name="add_remote_body">Use models of OpenRouter, Groq, NVIDIA NIM and others with your own key, or of your own computer (llama.cpp, Ollama, LM Studio). What you write in such a chat is sent to that service. The key is stored encrypted on this phone.</string>
     <string name="server_key_optional">Key, if it needs one</string>
-    <string name="remote_find">Show its models</string>
-    <string name="remote_none">The server names no models. Enter one below.</string>
-    <string name="remote_model">Model</string>
-    <string name="remote_context">Context size in tokens</string>
-    <string name="remote_sees">It understands pictures</string>
     <string name="voice">Voice</string>
     <string name="speak">Speak</string>
     <string name="talk">Talk</string>
@@ -554,9 +542,6 @@
     <string name="stop_reading">Stop reading</string>
     <string name="read_aloud_always">Read replies aloud</string>
     <string name="read_aloud_always_body">Every new reply, with the voice that is set in Android</string>
-    <string name="online_speech">Allow online speech recognition</string>
-    <string name="online_speech_body">Only used when this phone cannot recognise speech by itself. Your voice may then be sent to the maker of the speech service.</string>
-    <string name="speech_only_online">This phone cannot recognise speech offline. You can allow online recognition in the settings, under Voice.</string>
     <string name="speech_missing">This phone has no speech recognition.</string>
     <string name="speech_nothing">Nothing was understood.</string>
     <string name="speech_language">The speech recognition does not know the language of this phone yet. It can be downloaded in Android\'s settings.</string>
@@ -593,7 +578,6 @@
     <string name="you_search">You.com, no key needed</string>
     <string name="you_search_body">Finds more. About 100 free searches a day. What is searched for goes to You.com, which may use it to train its models. If it refuses, the sources above are asked.</string>
     <string name="search_document">Search in the documents</string>
-    <string name="on_a_server">On a server</string>
     <string name="goals">Goals</string>
     <string name="add_goal">New goal</string>
     <string name="add_goal_body">The model plans it, works on it by itself, and tells you the result</string>
@@ -706,7 +690,6 @@
     <string name="talk_delay">First word after %1$s s</string>
     <string name="talk_no_voice">This phone has no voice to speak with. Install one in the settings of Android, under text-to-speech.</string>
     <string name="talk_no_language">There is no voice for %1$s that works offline. Install one in the settings of Android, under text-to-speech.</string>
-    <string name="talk_secret">This sounds like a password or key, so it was not sent to the service. Type it if you want to send it.</string>
     <string name="talk_language">Language of talks</string>
     <string name="talk_language_body">What you speak in a spoken conversation. Answers in the other language are spoken with its own voice.</string>
     <string name="talk_language_phone">Phone</string>
@@ -785,7 +768,7 @@
     <string name="pinned_time">Pinned · %1$s</string>
     <string name="library">Your files</string>
     <string name="library_add">Add files</string>
-    <string name="library_body">Models can search them in every chat. Nothing leaves this phone unless you use an online model or tool.</string>
+    <string name="library_body">Models can search them in every chat. Nothing leaves this phone unless you use an online tool.</string>
     <plurals name="library_pages">
         <item quantity="one">About %1$d page</item>
         <item quantity="other">About %1$d pages</item>
@@ -847,12 +830,6 @@
     <string name="any_quantization">Any quantization</string>
     <string name="quantization_bits">%1$d-bit</string>
     <string name="context_tokens">%1$s tokens</string>
-    <string name="own_server">My own server</string>
-    <string name="api_key">API key</string>
-    <string name="key_is_stored">The key you saved earlier is used.</string>
-    <string name="add_count">Add %1$d</string>
-    <string name="free">Free</string>
-    <string name="no_tools">No tools</string>
     <string name="command_code">Write code in a project</string>
     <string name="command_plan">Plan a change to the project without making it</string>
     <string name="command_init">Have the model describe the project in AGENTS.md</string>
@@ -896,16 +873,10 @@
     <string name="tool_write_file">Write file</string>
     <string name="tool_run_code">Run code</string>
     <string name="tool_run_command">Run command</string>
-    <string name="choose_service">Choose a service</string>
-    <string name="search_services">Search services</string>
-    <string name="own_server_body">Any address with an OpenAI-compatible API</string>
-    <string name="key_stored_short">Key saved</string>
-    <string name="service_not_listed">Not in the list? Choose \"My own server\" and enter its address. Most services work.</string>
     <string name="channel_replies">Finished replies</string>
     <string name="reply_ready">Your reply is ready</string>
     <string name="reply_failed">The reply has failed</string>
     <string name="approval_named">Allow this? %1$s</string>
-    <string name="no_services_body">Connect OpenRouter, Groq, NVIDIA NIM or another service with your own key. What you write here goes to that service.</string>
     <string name="usage">Usage</string>
     <string name="usage_none">Nothing in this time</string>
     <string name="usage_requests">Requests</string>
@@ -913,26 +884,14 @@
     <string name="usage_prompt_speed">Average speed of reading</string>
     <string name="usage_time">Time at work</string>
     <string name="minutes_value">%1$s min</string>
-    <string name="usage_cost_note">Costs come from the service, or from its price list when it does not tell. What you really pay is on the page of the service.</string>
     <string name="usage_clear">Reset the numbers</string>
     <string name="last_week">7 days</string>
     <string name="last_month">30 days</string>
     <string name="all_time">All</string>
-    <string name="price_per_million">%1$s in, %2$s out per million</string>
     <string name="tokens_read">Tokens read</string>
     <string name="tokens_written">Tokens written</string>
-    <string name="tokens_cached">Of these from the cache</string>
     <string name="tokens_thinking">Of these for thinking</string>
-    <string name="stat_cost">Cost</string>
-    <string name="not_told">Not told</string>
-    <string name="stat_service">Service</string>
-    <string name="stat_served_by">Run by</string>
     <string name="stat_rounds">Requests for this reply</string>
-    <string name="stat_waited">Waited for the limit</string>
-    <string name="stat_requests_left">Requests left</string>
-    <string name="stat_tokens_left">Tokens left</string>
-    <string name="limit_pause">The limit of %1$s is reached. Goes on in %2$d s</string>
-    <string name="waiting_for">Waiting for %1$s</string>
     <string name="today">Today</string>
     <string name="canvas_code">Code</string>
     <string name="canvas_changes">Changes</string>
@@ -953,9 +912,6 @@
     <string name="project_hidden_note">This folder belongs to LocalWits, and other apps cannot open it. Save it as a ZIP, or create a project in your Documents.</string>
     <string name="project_visible">In Documents/LocalWits, where other apps can open it</string>
     <!-- Models by provider -->
-    <string name="all_services">All</string>
-    <string name="add_models">Add models</string>
-    <string name="add_models_of">Add models of %1$s</string>
     <string name="no_model_matches">No model matches.</string>
 
     <!-- Privacy -->
@@ -968,15 +924,7 @@
     <string name="lock_at_once">At once</string>
     <string name="lock_at_restart">After a restart</string>
     <string name="local_only">Local only</string>
-    <string name="local_only_body">Blocks online models, web tools, pages of skills and projects that load something from the internet, and MCP servers that are not on this phone. You can still find and download models.</string>
-    <string name="ask_before_cloud">Ask before a chat leaves the phone</string>
-    <string name="ask_before_cloud_body">When a chat has messages that no service has seen, and an online model is chosen</string>
-    <string name="cloud_no_memory">No memory and documents online</string>
-    <string name="cloud_no_memory_body">Services do not get what is remembered about you, and cannot search your documents and earlier chats. Files that you attach still go along.</string>
-    <string name="warn_secrets">Warn about passwords and keys</string>
-    <string name="warn_secrets_body">Asks before a message that seems to contain one goes to a service. It can miss some.</string>
-    <string name="clean_photos">Remove location from photos</string>
-    <string name="clean_photos_body">Before a picture goes to a service, its location and other camera data are taken out.</string>
+    <string name="local_only_body">Blocks web tools, pages of skills and projects that load something from the internet, and MCP servers that are not on this phone. You can still find and download models.</string>
     <string name="hide_screen">Hide the screen</string>
     <string name="hide_screen_body">Recent apps show an empty picture, and screenshots are blocked.</string>
     <string name="hide_notifications">Hide text in notifications</string>
@@ -998,30 +946,22 @@
     <string name="delete_all_memory">Delete all memory</string>
     <string name="delete_all_memory_body">Everything that models remember about you is deleted. This cannot be undone.</string>
     <string name="delete_all_keys">Delete all saved keys</string>
-    <string name="delete_all_keys_body">The keys of services, web search, skills and MCP servers, your sign-ins there and at Hugging Face, and the key of the server on this phone are deleted. You have to enter them again to use these. The keys stay valid at the services themselves.</string>
+    <string name="delete_all_keys_body">The keys of web search, skills and MCP servers, your sign-ins there and at Hugging Face, and the key of the server on this phone are deleted. You have to enter them again to use these. The keys stay valid at the services themselves.</string>
     <string name="locked_title">LocalWits is locked</string>
     <string name="unlock">Unlock</string>
     <string name="approval_waiting">A tool needs your permission</string>
     <string name="goal_news">News about a goal</string>
-    <string name="cloud_continue">Send this chat to a service?</string>
-    <string name="cloud_continue_body">This chat has messages that no service has seen. They go to the service together with your next one.</string>
-    <string name="cloud_secret">Send this to the service?</string>
-    <string name="cloud_secret_body">There seems to be a password or a key in it.</string>
-    <string name="continue_action">Continue</string>
-    <string name="send_anyway">Send anyway</string>
 
     <!-- Tokens of attached files -->
     <string name="tokens_exact">%1$s tokens</string>
     <string name="tokens_estimate">about %1$s tokens (estimate)</string>
     <string name="share_of_context">%1$s of the context</string>
-    <string name="about_value">about %1$s</string>
     <string name="file_part">Too long: only about %1$s of it will be sent</string>
     <string name="file_unusable">This model cannot open it</string>
     <string name="file_size_unknown">Number of tokens not known</string>
     <string name="files_together">Together: %1$s</string>
     <string name="without_unknown">without the files that could not be counted</string>
     <string name="chat_too_large">The chat, the files and a short reply need about %1$s tokens, but the model keeps %2$s in mind. The oldest messages will be left out.</string>
-    <string name="chat_too_large_cloud">The chat, the files and a short reply need about %1$s tokens, but the context of this model is %2$s. The service may refuse the message. Start a new chat or shorten this one with /compact.</string>
     <string name="files_too_large">The files are too large for this model. With its instructions, they need about %1$s tokens, and its context is %2$s. Remove a file, or raise the context in the settings of the model.</string>
 
     <!-- Search on the phone -->

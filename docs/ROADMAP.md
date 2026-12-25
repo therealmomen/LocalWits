@@ -9,7 +9,7 @@ so openly.
 
 ## Where we are
 
-Version 0.14.1, 25 December 2026. **Working**: does what it says, tested. **Partial**: useful, with known gaps.
+Version 0.15.0, 25 December 2026. **Working**: does what it says, tested. **Partial**: useful, with known gaps.
 **Experimental**: there, but not reliable or not measured. **Missing**: not built.
 
 | | Milestone | State | Main gap |
@@ -199,10 +199,10 @@ step and time correctly, after each picture got its time in the corner. Before t
 
 ### 9. Research and model choice
 
-Today: two engines, online services and a warning before a phone chat goes online exist.
+Today: two engines exist. Online services were removed on 25 December 2026: models run on the phone only.
 
 - [x] Research over many sources with links. Built, and measured with made-up pages and once with the internet
-- [x] Suggest a stronger model for hard tasks, and always ask before a chat goes to an online service
+- [x] Suggest a stronger model for hard tasks
 
 **Done when** (suggested, not decided) every statement in a fixed set of research reports is backed by the page it links to.
 
@@ -323,7 +323,6 @@ nine milestones, not of the ones above.
 
 ### Added in 0.12.0 and 0.13.0
 
-- **Services and code.** One key per service. Tested with a scripted service, not with a real key.
 - **Search in three ways.** Words, similar spelling (from the word list of the same index) and meaning. The results are joined
   by their places in each list, as their scores cannot be compared. For the meaning, Granite Embedding 107M (384 numbers per
   text) runs in llama.cpp, and sqlite-vec 0.1.9 compares one byte per number: 20,000 vectors in under 20 ms on a computer.

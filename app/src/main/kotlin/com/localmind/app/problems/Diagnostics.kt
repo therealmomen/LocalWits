@@ -71,7 +71,7 @@ class Diagnostics @Inject constructor(
 
     private suspend fun StringBuilder.model(runner: ModelRunner) {
         val model = runner.currentModel.first()
-        appendLine("\n== Model ${if (runner.cloud) "of a service" else "on the phone"} ==")
+        appendLine("\n== Model ==")
         appendLine(
             when (val state = runner.state.value) {
                 RunnerState.Idle -> "None loaded. Last used: ${model?.name ?: "none"}"

@@ -58,7 +58,7 @@ class BenchmarkRunner @Inject constructor(
     val state: StateFlow<BenchmarkState> = _state.asStateFlow()
 
     fun start(model: InstalledModel, plan: BenchmarkPlan) {
-        val runner = runners.of(model)
+        val runner = runners.local
         if (!runner.reserve()) {
             _state.value = BenchmarkState.Failed(context.getString(R.string.model_busy))
             return

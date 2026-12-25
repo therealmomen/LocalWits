@@ -72,11 +72,11 @@ class AgentTest @Inject constructor(
     private var instructions: String? = null
 
     @Synchronized
-    fun start(name: String, runs: Int, practiceOnly: Boolean, url: String?, only: Set<Int>, temperature: Float? = null) {
+    fun start(name: String, runs: Int, practiceOnly: Boolean, only: Set<Int>, temperature: Float? = null) {
         if (job?.isActive == true) return say("already running")
         job = scope.launch {
             try {
-                test(File(context.getExternalFilesDir(null), "agents-$name.jsonl"), if (only.isEmpty()) AGENT_TASKS.filter { !practiceOnly || !it.unseen } else (AGENT_TASKS + MORE_TASKS).filter { it.id in only }, runs, url, temperature)
+                test(File(context.getExternalFilesDir(null), "agents-$name.jsonl"), if (only.isEmpty()) AGENT_TASKS.filter { !practiceOnly || !it.unseen } else (AGENT_TASKS + MORE_TASKS).filter { it.id in only }, runs, temperature)
             } finally {
                 toolbox.stage = null
             }
@@ -231,22 +231,14 @@ class AgentTest @Inject constructor(
         say("stopped")
     }
 
-    /** The model of the phone, or one on the computer at [url], which is faster. */
-    private suspend fun runner(url: String?): ModelRunner {
-        if (url == null) return runners.local.also { it.ensureLoaded() }
-        suspend fun known() = library.models.first().find { library.remote(it)?.url == url }
-        val model = known() ?: library.remoteModels(url, "").first().let { library.addRemote(url, it.copy(contextSize = 8_192, tools = true), ""); checkNotNull(known()) }
-        runners.cloud.load(model)
-        runners.cloud.state.first { it !is RunnerState.Loading }
-        return runners.cloud
-    }
+    private suspend fun runner(): ModelRunner = runners.local.also { it.ensureLoaded() }
 
-    private suspend fun test(file: File, tasks: List<AgentTask>, runs: Int, url: String?, temperature: Float?) {
+    private suspend fun test(file: File, tasks: List<AgentTask>, runs: Int, temperature: Float?) {
         instructions = File(file.path.removeSuffix("jsonl") + "txt").takeIf { it.exists() }?.readText()?.trim()
         if (skills.skills.value.isEmpty()) skills.refresh()
         val settings = AgentSettings(autonomy = Autonomy.FULL, disabledSkills = skills.skills.first().filter { !it.builtIn }.map { it.id }.toSet())
         val runner = try {
-            runner(url)
+            runner()
         } catch (e: IOException) {
             return say("no server: ${e.message}")
         }
@@ -377,6 +369,6 @@ class AgentTestReceiver : BroadcastReceiver() {
         intent.getStringExtra("forget")?.let { return test.forget(it) }
         intent.getStringExtra("write")?.let { return test.write(GpuShare.Mode.valueOf(it), intent.getIntExtra("tokens", 200), intent.getIntExtra("words", 1050), intent.getStringExtra("processor")?.let(Processor::valueOf), intent.getIntExtra("threads", 0), intent.getStringExtra("file"), intent.getIntExtra("times", 1), intent.getStringExtra("ask")) }
         val name = intent.getStringExtra("name")?.filter { it.isLetterOrDigit() || it == '-' }
-        if (name.isNullOrEmpty()) test.stop() else test.start(name, intent.getIntExtra("runs", 5), intent.getBooleanExtra("practice", false), intent.getStringExtra("url"), intent.getStringExtra("only").orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet(), intent.getStringExtra("temperature")?.toFloatOrNull())
+        if (name.isNullOrEmpty()) test.stop() else test.start(name, intent.getIntExtra("runs", 5), intent.getBooleanExtra("practice", false), intent.getStringExtra("only").orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet(), intent.getStringExtra("temperature")?.toFloatOrNull())
     }
 }
