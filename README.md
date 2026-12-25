@@ -36,7 +36,12 @@ phone, chats work without internet.
   and repairs settings itself.
 - **Remote models:** use a model on your computer through any OpenAI-compatible API.
 - **Server:** other apps can use the loaded model through the same kind of API, protected by a key.
-- **Voice:** speak your message, have replies read aloud.
+- **Voice:** speak your message, have replies read aloud. Live talk (experimental): a spoken conversation with a small model of its
+  own if you like. The screen shows whether it thinks, searches or reads.
+- **Assistant of the phone:** opens over other apps if you choose it in the settings of Android. With your permission it reads the
+  screen, calendar and contacts, sets reminders, calls and sends messages.
+- **Documents:** reads PDF, Word, Excel and PowerPoint and names the page, sheet or slide; reads the text of scans and photos on the
+  phone (English well, Arabic for the gist); makes PDF, Word, Excel and PowerPoint files.
 - **Search on the phone** in your documents and chats, with three ways that you switch on and off, alone or together, in the
   settings or with `/engine`: words (the index of SQLite), similar spelling, and meaning, also across languages (sqlite-vec
   with a small model of 121 MB that you download once).
