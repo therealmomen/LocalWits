@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>
+window['ai_edge_gallery_get_result'] = async (data) => {
+  const { topic = '', lang = 'en' } = JSON.parse(data);
+  if (!topic) return JSON.stringify({ error: 'topic is missing' });
+  const base = `https://${/^[a-z-]{2,12}$/.test(lang) ? lang : 'en'}.wikipedia.org/w/api.php?format=json&origin=*&action=query`;
+  const found = await (await fetch(`${base}&list=search&srlimit=4&srsearch=${encodeURIComponent(topic)}`)).json();
+  const pages = found.query?.search ?? [];
+  if (!pages.length) return JSON.stringify({ error: 'Wikipedia has nothing about ' + topic });
+  const text = await (await fetch(`${base}&prop=extracts&explaintext=1&exchars=3500&titles=${encodeURIComponent(pages[0].title)}`)).json();
+  const page = Object.values(text.query.pages)[0];
+  const others = pages.slice(1).map(p => p.title).join(', ');
+  return JSON.stringify({ result: `Article: ${page.title}\n\n${page.extract}\n\nOther articles: ${others || 'none'}` });
+};
+</script>

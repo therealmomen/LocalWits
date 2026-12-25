@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>
+window['ai_edge_gallery_get_result'] = async (data) => {
+  const { location = '' } = JSON.parse(data);
+  if (!location) return JSON.stringify({ error: 'location is missing' });
+  const places = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(location))).json();
+  if (!places.length) return JSON.stringify({ error: 'There is no place called ' + location });
+  const { lat, lon, display_name, boundingbox: [south, north, west, east] } = places[0];
+  const url = `https://www.openstreetmap.org/export/embed.html?bbox=${west},${south},${east},${north}&layer=mapnik&marker=${lat},${lon}`;
+  return JSON.stringify({ result: `The map shows ${display_name} (${lat}, ${lon})`, webview: { url, aspectRatio: 1.2 } });
+};
+</script>

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>
+window['ai_edge_gallery_get_result'] = async (data) => {
+  const { text = '', algorithm = 'SHA-256' } = JSON.parse(data);
+  const name = algorithm.toUpperCase().replace(/^SHA-?/, 'SHA-');
+  if (!['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'].includes(name)) return JSON.stringify({ error: 'algorithm has to be SHA-1, SHA-256, SHA-384 or SHA-512' });
+  const hash = await crypto.subtle.digest(name, new TextEncoder().encode(text));
+  return JSON.stringify({ result: name + ': ' + [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('') });
+};
+</script>

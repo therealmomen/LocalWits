@@ -1,4 +1,4 @@
-LocalWits contains the software below. LocalWits itself is under the MIT license, see LICENSE.
+LocalWits contains the software below. LocalWits itself is under the GNU General Public License, version 2 or (at your option) any later version, see LICENSE.
 Models that you download have licenses of their own.
 
 ================================================================================

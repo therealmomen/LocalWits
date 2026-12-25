@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>
+window['ai_edge_gallery_get_result'] = async (data) => {
+  const { text = '', find = '' } = JSON.parse(data);
+  const letters = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(s => s.segment);
+  const words = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)].filter(s => s.isWordLike);
+  const lines = text.split(/\r?\n/);
+  const result = {
+    characters: letters.length,
+    characters_without_spaces: letters.filter(c => c.trim()).length,
+    words: words.length,
+    lines: lines.length,
+    reversed: [...letters].reverse().join(''),
+  };
+  if (lines.length > 1) result.sorted_lines = [...lines].sort((a, b) => a.localeCompare(b));
+  if (find) result['times_' + find] = text.toLowerCase().split(find.toLowerCase()).length - 1;
+  return JSON.stringify({ result });
+};
+</script>

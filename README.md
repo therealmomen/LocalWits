@@ -1,6 +1,8 @@
 # LocalWits
 
-Runs language models on your Android phone. Free, no account, no ads, no tracking. Once a model is on the
+**Private, Capable, Yours**
+
+Runs language models on your Android phone. Free and open source, no account, no ads, no tracking. Once a model is on the
 phone, chats work without internet.
 
 <p>
@@ -59,6 +61,38 @@ phone, chats work without internet.
 - **Privacy switches,** all optional: app lock, local only, questions before something leaves the phone, private chats,
   deletion of old chats.
 
+## How it compares
+
+Other good apps run models on a phone too. This table is from 25 December 2026 and comes from their own project pages, Google's blog
+and searches in their source code; the other apps were not tested side by side. "–" means: not found there, which is not proof that it
+is missing. Corrections are welcome as an issue.
+
+| | **LocalWits** | [AI Edge Gallery](https://github.com/google-ai-edge/gallery) | [PocketPal](https://github.com/a-ghorbani/pocketpal-ai) | [Off Grid](https://github.com/off-grid-ai/OGAM) | [SmolChat](https://github.com/shubham0204/SmolChat-Android) | [MNN Chat](https://github.com/alibaba/MNN/tree/master/apps/Android/MnnLlmChat) |
+|---|---|---|---|---|---|---|
+| License | GPL 2 or later | Apache 2.0 | MIT | MIT | Apache 2.0 | Apache 2.0 |
+| Price | Free | Free | Free; Plus is a one-time purchase in the stores, included in the APK on GitHub | Free; Pro $119 once or $7.99 a month | Free | Free |
+| iPhone | No | Yes | Yes | Yes | – | Yes |
+| Model files | GGUF and LiteRT | LiteRT | GGUF | GGUF | GGUF | MNN |
+| Graphics chip | LiteRT models only | Yes | Adreno only (OpenCL); also Hexagon NPU | Adreno only (OpenCL); Hexagon NPU experimental | Vulkan | OpenCL |
+| Makes images | No | – | – | Yes | – | Yes |
+| Tools the model can call | Yes | Yes | Yes | Yes | – | – |
+| MCP servers | Yes | [Experimental](https://developers.googleblog.com/a-smarter-google-ai-edge-gallery-mcp-integration-notifications-and-session-continuity/) | – | Pro | – | – |
+| Skills you can add | Yes | Yes | – | – | – | – |
+| Controls the phone through Shizuku | Yes, off by default | – | – | – | – | – |
+| Can be the assistant of the phone | Yes, tested in the emulator | – | – | – | – | – |
+| Goals in the background, sub-agents | Yes | – | – | – | – | – |
+| Reads PDF, Word, Excel, PowerPoint | All four, and scans | – | – | PDF and text files | – | – |
+| Hands-free voice conversation | Experimental | Dictation and reading aloud | Plus | Pro | Dictation | Yes |
+| Online models with your own key | Yes | – | Remote servers | Servers with the OpenAI API | – | – |
+| Server for other apps | Yes | – | Plus | – | Yes | Yes |
+
+**Choose LocalWits** if you want an assistant that acts: tools, MCP, skills, goals and control of the phone, with every permission in your
+hands, and models of two formats and online services in one list.
+
+**Choose another one** if you need an iPhone app, pictures made on the phone, GGUF models on the graphics chip, or an app that has been
+used on many phones for a long time. LocalWits is new, is not in an app store, and was tested on one phone, a Redmi Note 15 Pro 5G,
+and in the emulator.
+
 ## Install
 
 1. Download the newest `LocalWits-….apk` from the [releases](https://github.com/therealmomen/LocalWits/releases) on your phone.
@@ -86,6 +120,47 @@ The web search sends what is searched for, and as every request your internet ad
 A model that may act without asking can be misled by what it reads on web pages or gets from servers. Think twice before
 combining "Never ask" with Shizuku.
 
+## Build it
+
+```sh
+git clone --recurse-submodules https://github.com/therealmomen/LocalWits
+cd LocalWits
+./gradlew assembleDebug
+```
+
+This needs the Android SDK with platform 37.2, NDK 30.0.16248370 and CMake 3.31.6. Gradle fetches the right JDK by itself.
+
+```sh
+./gradlew testDebugUnitTest lintDebug   # tests that need no phone
+./gradlew :engine-llamacpp:connectedDebugAndroidTest   # needs a phone and a model, see LlamaEngineTest
+```
+
+| Module | Holds |
+|---|---|
+| `app` | user interface, agent loop, tools, server, remote models |
+| `engine-api` | what every engine can do |
+| `engine-llamacpp`, `engine-litert` | the engines |
+| `mcp` | MCP client and small HTTP helpers |
+| `skills` | reading, storing and running skills |
+| `data` | database, settings, encrypted keys, Hugging Face |
+
+### Releases
+
+Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.14.1`. The
+workflow tests, builds and signs the APK and makes a draft of the release, to look at before it is public. It needs these secrets:
+`SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them it builds
+an unsigned APK, which Android does not install, and makes no release.
+
+## Limits
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for what is still open and what has been measured.
+
+## Contributing
+
+Issues and pull requests are welcome. Before a pull request, run `./gradlew testDebugUnitTest lintDebug`, and say what you tested
+and on which phone. Never put keys, chats or models into an issue or a commit. [docs/DEVELOPERS.md](docs/DEVELOPERS.md) explains
+skills and workflows.
+
 ## Contributors
 
 - [therealmomen](https://github.com/therealmomen): idea, decisions and testing
@@ -93,5 +168,10 @@ combining "Never ask" with Shizuku.
 
 ## License
 
-Free to use, but not open source: see [LICENSE](LICENSE). The licenses of everything inside of the app are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) and in
+Copyright (c) 2026 therealmomen. LocalWits is free software: you can redistribute it and change it under the terms of the GNU General
+Public License as published by the Free Software Foundation, [version 2](LICENSE) or, at your option, any later version. It comes
+without any warranty.
+
+The published APK is built from this source without scrambling, so names of classes and functions in it are those of the source.
+ The licenses of everything inside of the app are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) and in
 the app under Settings > License. Models have licenses of their own.

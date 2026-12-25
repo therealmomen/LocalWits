@@ -1,0 +1,345 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "eb24bbcffd9c788ebb440594258c9af4",
+    "entities": [
+      {
+        "tableName": "conversations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `leafId` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "leafId",
+            "columnName": "leafId",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_conversations_updatedAt",
+            "unique": false,
+            "columnNames": [
+              "updatedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_conversations_updatedAt` ON `${TABLE_NAME}` (`updatedAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "messages",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `conversationId` INTEGER NOT NULL, `parentId` INTEGER, `role` TEXT NOT NULL, `content` TEXT NOT NULL, `thinking` TEXT NOT NULL DEFAULT '', `createdAt` INTEGER NOT NULL, `error` TEXT, `attachments` TEXT NOT NULL DEFAULT '[]', `stats_model` TEXT, `stats_backend` TEXT, `stats_threads` INTEGER, `stats_promptTokens` INTEGER, `stats_cachedTokens` INTEGER, `stats_promptMillis` INTEGER, `stats_promptTokensPerSecond` REAL, `stats_replyTokens` INTEGER, `stats_replyMillis` INTEGER, `stats_replyTokensPerSecond` REAL, `stats_firstTokenMillis` INTEGER, `stats_contextUsed` INTEGER, `stats_contextSize` INTEGER, `stats_droppedMessages` INTEGER, `stats_stopReason` TEXT, FOREIGN KEY(`conversationId`) REFERENCES `conversations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conversationId",
+            "columnName": "conversationId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentId",
+            "columnName": "parentId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "role",
+            "columnName": "role",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "content",
+            "columnName": "content",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "thinking",
+            "columnName": "thinking",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "error",
+            "columnName": "error",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "attachments",
+            "columnName": "attachments",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "stats.model",
+            "columnName": "stats_model",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "stats.backend",
+            "columnName": "stats_backend",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "stats.threads",
+            "columnName": "stats_threads",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.promptTokens",
+            "columnName": "stats_promptTokens",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.cachedTokens",
+            "columnName": "stats_cachedTokens",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.promptMillis",
+            "columnName": "stats_promptMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.promptTokensPerSecond",
+            "columnName": "stats_promptTokensPerSecond",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "stats.replyTokens",
+            "columnName": "stats_replyTokens",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.replyMillis",
+            "columnName": "stats_replyMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.replyTokensPerSecond",
+            "columnName": "stats_replyTokensPerSecond",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "stats.firstTokenMillis",
+            "columnName": "stats_firstTokenMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.contextUsed",
+            "columnName": "stats_contextUsed",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.contextSize",
+            "columnName": "stats_contextSize",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.droppedMessages",
+            "columnName": "stats_droppedMessages",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stats.stopReason",
+            "columnName": "stats_stopReason",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_messages_conversationId",
+            "unique": false,
+            "columnNames": [
+              "conversationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_messages_conversationId` ON `${TABLE_NAME}` (`conversationId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "conversations",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "conversationId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "models",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `fileName` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, `architecture` TEXT NOT NULL, `quantization` TEXT NOT NULL, `parameters` INTEGER NOT NULL, `contextLength` INTEGER NOT NULL, `contextBytesPerToken` INTEGER NOT NULL, `hasChatTemplate` INTEGER NOT NULL, `supportsTools` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, `projectorFile` TEXT, `projectorBytes` INTEGER NOT NULL DEFAULT 0, `sees` INTEGER NOT NULL DEFAULT 0, `hears` INTEGER NOT NULL DEFAULT 0, `settings` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileName",
+            "columnName": "fileName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "sizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "architecture",
+            "columnName": "architecture",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantization",
+            "columnName": "quantization",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parameters",
+            "columnName": "parameters",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contextLength",
+            "columnName": "contextLength",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contextBytesPerToken",
+            "columnName": "contextBytesPerToken",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasChatTemplate",
+            "columnName": "hasChatTemplate",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "supportsTools",
+            "columnName": "supportsTools",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "addedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectorFile",
+            "columnName": "projectorFile",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "projectorBytes",
+            "columnName": "projectorBytes",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sees",
+            "columnName": "sees",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "hears",
+            "columnName": "hears",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "settings",
+            "columnName": "settings",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'eb24bbcffd9c788ebb440594258c9af4')"
+    ]
+  }
+}

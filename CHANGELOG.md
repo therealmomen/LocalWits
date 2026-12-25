@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+
+- LocalWits is open source under the GNU General Public License, version 2 or later
+- The app is no longer scrambled: names of classes and functions in the APK are those of the source
+- Making a file (PDF, Word, Excel, PowerPoint and others) no longer crashes on Android 12
+
 ## 0.14.0
 
 - Agents finish more tasks: the app offers only the tools that fit, checks the answer and tries again, and long chats are summed up
