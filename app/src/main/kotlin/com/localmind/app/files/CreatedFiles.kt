@@ -58,10 +58,10 @@ class CreatedFiles @Inject constructor(@param:ApplicationContext private val con
     /** [onFile] gets each file; one with the same name takes the place of the earlier one. */
     fun tool(onFile: (Attachment) -> Unit): AgentTool = BuiltInTool(
         CREATE_FILE, context.getString(R.string.tool_create_file),
-        "Make a file for the user. The end of its name decides what it becomes: .pptx for a presentation or slides, .docx or .pdf for a document, .xlsx for a spreadsheet, or .csv, .md, .txt, .html. Use the same name again to change a file.",
+        "Make or overwrite a file: .pptx, .docx, .pdf, .xlsx, .csv, .md, .txt or .html.",
         parameters(
             Triple("name", "string", "With its ending, for example Packing list.pdf or My trip.pptx"),
-            Triple("content", "string", "The complete content. For .pdf and .docx: Markdown. For .xlsx: CSV lines with a header; formulas begin with =, and a line \"# Name\" begins another sheet. For .pptx: Markdown, \"# Title\" first, then each slide begins with \"## Its title\", followed by a few short bullet points or a table."),
+            Triple("content", "string", "Full content. pdf/docx: Markdown. xlsx: CSV with header, =formulas, \"# Name\" starts a sheet. pptx: Markdown, \"# Title\", then \"## Slide title\" with short bullets or a table."),
         ),
         harmless = true,
     ) {

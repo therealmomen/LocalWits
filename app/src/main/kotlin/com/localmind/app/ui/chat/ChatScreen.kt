@@ -1,5 +1,10 @@
 package com.localmind.app.ui.chat
 
+import com.localmind.app.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -91,6 +96,15 @@ fun ChatScreen(onFillScreen: (Boolean) -> Unit, onManageModels: () -> Unit, onMo
 
     val snackbars = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) { viewModel.notices.collect { snackbars.showSnackbar(it) } }
+    val usage by viewModel.usage.collectAsStateWithLifecycle()
+    usage?.let { text ->
+        AlertDialog(
+            onDismissRequest = viewModel::closeUsage,
+            title = { Text(stringResource(R.string.usage_title)) },
+            text = { Text(text) },
+            confirmButton = { TextButton(viewModel::closeUsage) { Text(stringResource(android.R.string.ok)) } },
+        )
+    }
 
     fun show(id: Long?) {
         viewModel.open(id)

@@ -52,6 +52,10 @@ data class McpServer(
 @Serializable
 data class Routine(val id: String, val name: String, val task: String)
 
+/** A search source the user added. [url] may hold {q}, where the question goes. */
+@Serializable
+data class OwnSource(val name: String, val url: String)
+
 @Serializable
 data class AgentSettings(
     val autonomy: Autonomy = Autonomy.CHOSEN,
@@ -71,12 +75,13 @@ data class AgentSettings(
     val useMemory: Boolean = true,
     /** Whether the user is asked before a model remembers or forgets something. */
     val askToRemember: Boolean = false,
-    /** Whether the web search may ask You.com, which works without a key. */
-    val youSearch: Boolean = false,
+    /** Who searches the web: "builtin", "tavily", "brave", "you", "server", or empty for the best that is set up. */
+    val searchWith: String = "",
     /** Names of the free sources that the search does not ask. */
     val searchWithout: Set<String> = emptySet(),
     /** Whether the search reads the page that fits best, and not only the excerpts. */
     val searchReadsPage: Boolean = true,
+    val ownSources: List<OwnSource> = emptyList(),
     /** What the model may use of the user's own things: names of areas such as CALENDAR. Android has to allow each one too. */
     val personal: Set<String> = setOf("REMINDERS"),
     val routines: List<Routine> = emptyList(),

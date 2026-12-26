@@ -33,7 +33,7 @@ class OwnTools @Inject constructor(
     private fun memoryTools(ask: Boolean) = listOf(
         BuiltInTool(
             REMEMBER, context.getString(R.string.tool_remember),
-            "Remember a lasting fact about the user or their wishes for all later chats. Call this when the user tells you such a fact, tells you that one has changed, or asks you to remember something. Never for passwords.",
+            "Save a lasting fact or wish of the user, new or changed, or when asked to remember. Never passwords.",
             parameters(Triple("fact", "string", "One short sentence that says whom it is about")), harmless = true, once = true, alwaysAsk = ask,
         ) {
             val fact = it.text("fact")
@@ -58,7 +58,7 @@ class OwnTools @Inject constructor(
 
     private fun startGoal() = BuiltInTool(
         "start_goal", context.getString(R.string.tool_start_goal),
-        "Hand over a larger or repeated task. You then work on it in the background, step by step, and the user gets a notification with the result.",
+        "Run a large or repeated task in the background; the user is notified.",
         parameters(
             Triple("goal", "string", "The complete task, with everything that matters from this chat"),
             Triple("repeat?", "string", "hourly, daily or weekly. Leave out for once."),
@@ -81,7 +81,7 @@ class OwnTools @Inject constructor(
 
     private fun searchTool(chatId: Long?) = BuiltInTool(
         SEARCH_MY_DATA, context.getString(R.string.tool_search_my_data),
-        "Search the user's own documents and earlier chats on this phone. Use it when they ask about something of theirs that is not in this chat.",
+        "Search the user's documents and earlier chats.",
         parameters(Triple("words", "string", "The important words, or a few words that say what it is about")),
     ) {
         val words = it.text("words")

@@ -54,13 +54,13 @@ class AppTools @Inject constructor(@param:ApplicationContext private val context
             "calculate", "Calculator", "Calculate an expression exactly. Use this for every calculation, also with times of day.",
             parameters(Triple("expression", "string", "For example (12.5 + 7) * 3^2 or sqrt(2) or 15% of 80 or 9:00 - 45 min - 1 h")), harmless = true,
         ) { calculated(it.text("expression")) },
-        BuiltInTool("get_phone_status", "State of the phone", "Get how full the battery of this phone is right now, its temperature, free memory and storage, model and Android version. It knows nothing about other phones or what a phone is sold with.", harmless = true) { status() },
+        BuiltInTool("get_phone_status", "State of the phone", "Battery, temperature, free memory and storage, model and Android version of this phone only.", harmless = true) { status() },
         BuiltInTool(
-            WEB_SEARCH, "Web search", "Search the web. The first choice for every search, before search or research tools of servers. Use it for what is new, changes or is not certain: news, prices, products, people, exact facts. Answer from the results and name the address.",
-            parameters(Triple("query", "string", "2 to 6 main words, not a whole sentence. For example: redmi note 15 battery capacity"), Triple("count?", "integer", "How many results, 1 to 10, normally 5")),
+            WEB_SEARCH, "Web search", "Search the web, before any other search tool. For news, prices, people, products and unsure facts. Cite the address.",
+            parameters(Triple("query", "string", "2-6 keywords"), Triple("count?", "integer", "How many results, 1 to 10, normally 5")),
         ) { checkWeb(); web.search(it.text("query"), (it.number("count") ?: 5).coerceIn(1, 10).toInt()) },
         BuiltInTool(
-            READ_PAGE, "Read a web page", "Get the text of a web page, for example when the results of a search do not say enough.",
+            READ_PAGE, "Read a web page", "Get the text of a web page.",
             parameters(Triple("url", "string", "Address that begins with https://")),
         ) { checkWeb(); readPage(it.text("url")) },
         BuiltInTool("list_apps", "Installed apps", "List the apps on this phone with the names of their packages.", parameters(Triple("search?", "string", "Only apps with this in their name"))) {
@@ -82,7 +82,7 @@ class AppTools @Inject constructor(@param:ApplicationContext private val context
             show(Intent(if (uri.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri), "Opened $uri")
         },
         BuiltInTool(
-            "set_alarm", "Set an alarm", "Set an alarm in the clock app at a time of day, today or tomorrow. You need no date for it. Work out the time first when the user only says what it is for.",
+            "set_alarm", "Set an alarm", "Set a clock alarm for a time of day; no date needed.",
             parameters(Triple("hour", "integer", "0 to 23"), Triple("minute", "integer", "0 to 59"), Triple("label?", "string", "")), once = true,
         ) {
             val (hour, minute) = (it.number("hour") ?: -1) to (it.number("minute") ?: -1)
@@ -94,7 +94,7 @@ class AppTools @Inject constructor(@param:ApplicationContext private val context
             )
         },
         BuiltInTool(
-            "set_timer", "Set a timer", "Start a timer in the clock app. Also for a reminder in some minutes or hours, with what to remember as the label.",
+            "set_timer", "Set a timer", "Start a timer, also for reminders in minutes or hours (label = what).",
             parameters(Triple("hours?", "integer", ""), Triple("minutes?", "integer", ""), Triple("seconds?", "integer", ""), Triple("label?", "string", "")), once = true,
         ) {
             val seconds = timerSeconds(it)

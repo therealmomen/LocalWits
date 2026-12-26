@@ -75,7 +75,7 @@ class Toolbox @Inject constructor(
 }
 
 /** Small models say that they know nothing about the user, instead of looking. */
-private const val OWN_INSTRUCTIONS = " When the user asks about their own life, plans, notes or what they said before, look with $SEARCH_MY_DATA before you say that you do not know."
+private const val OWN_INSTRUCTIONS = " For the user's own life, plans or notes, check $SEARCH_MY_DATA before saying you don't know."
 
 private fun AgentSettings.withoutWeb(localOnly: Boolean) = if (localOnly) copy(disabledTools = disabledTools + AppTools.WEB_SEARCH + AppTools.READ_PAGE) else this
 

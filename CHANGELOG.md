@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0
+
+- /usage shows the tool calls of a chat and the credits of your Tavily key
+- Web search has its own section with a “Search with” choice: automatic, built-in, Tavily, Brave, You.com or an MCP server
+- More built-in sources on a page of their own: Hacker News, Stack Overflow, Open Library, Crossref, live weather and coin prices
+- Built-in search also has news (world and Arabic), currency rates, dictionary, places, health, science preprints, other questions and answers, and sports
+- Add your own search sources: a feed, a search address or a page
+- Shorter instructions and tool descriptions leave more room for the chat
+
 ## 0.15.0
 
 - Online models are removed: LocalWits runs models on the phone only. Connected services, their models and their stored keys are

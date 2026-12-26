@@ -21,7 +21,7 @@ phone, chats work without internet.
   details: architecture, context, memory at your settings, checksum, chat template and your own benchmark.
 - **Settings** for all models, one model or one chat; templates, a Prompt Lab and a benchmark.
 - **Agents:** the model can use tools. You choose whether it asks every time, only when needed, or never.
-  - Tools of the app: time, calculator, state of the phone, web pages, web search (no key needed; Tavily or Brave first with your key), apps, links,
+  - Tools of the app: time, calculator, state of the phone, web pages, web search (no key needed; or Tavily, Brave, You.com or an MCP server, as you choose), apps, links,
     alarms, timers, clipboard.
   - MCP servers over Streamable HTTP or SSE, with a key, other headers or a sign-in through the browser.
   - Skills in the format of [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery), eight of them built in.
@@ -47,11 +47,11 @@ phone, chats work without internet.
 - **Search on the phone** in your documents and chats, with three ways that you switch on and off, alone or together, in the
   settings or with `/engine`: words (the index of SQLite), similar spelling, and meaning, also across languages (sqlite-vec
   with a small model of 121 MB that you download once).
-- **Web search** without a key: Mwmbl, Wikipedia and GitHub are asked at the same time and their results merged. When a
-  result is clearly about the question, its page is read for the passage that answers. On 20 questions that were not used to
-  build it, the answer was in the results 15 times, at 21 KB of internet for each search on average, and up to 69 KB. You.com
-  finds more and also needs no key; it is off until you switch it on, as it may train its models with what is searched for.
-  With your own key, Tavily or Brave is asked first.
+- **Web search** without a key: the built-in search asks Mwmbl, Wikipedia and GitHub at once, and by the words of the question
+  also tech news, programming and other questions and answers, books, papers, preprints, places, a dictionary, news,
+  currency rates, coin prices, weather, sports and health. You can switch each off and add your own sources. "Search with"
+  picks the built-in search, Tavily, Brave, You.com (may train on what is searched) or an MCP server. `/usage` shows the
+  tool calls of a chat and your Tavily credits.
 - **Code:** projects in which a model writes, runs and repairs code (HTML and JavaScript), with a canvas to review it.
 - **Tokens before you send:** each attached file shows how many tokens it takes, its share of the context.
 - **Privacy switches,** all optional: app lock, local only, private chats,
@@ -111,7 +111,10 @@ Speech recognition always stays on the phone.
 
 The web search sends what is searched for, and as every request your internet address, to its sources. Results come from
 [Mwmbl](https://mwmbl.org) (CC BY-NC-SA 4.0), [Wikipedia](https://www.wikipedia.org) (CC BY-SA) and
-[GitHub](https://github.com); each reply of the search names them.
+[GitHub](https://github.com); each reply of the search names them. When the question fits, it also goes to Hacker News
+(Algolia), Stack Exchange (CC BY-SA), Open Library, Crossref, Europe PMC, OpenStreetMap (ODbL), Wiktionary (CC BY-SA),
+BBC News feeds (personal, non-commercial use), ExchangeRate-API, CoinGecko, Open-Meteo (CC BY 4.0), TheSportsDB,
+MedlinePlus and the sources you add.
 
 A model that may act without asking can be misled by what it reads on web pages or gets from servers. Think twice before
 combining "Never ask" with Shizuku.
@@ -142,7 +145,7 @@ This needs the Android SDK with platform 37.2, NDK 30.0.16248370 and CMake 3.31.
 
 ### Releases
 
-Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.15.0`. The
+Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.16.0`. The
 workflow tests, builds and signs the APK and makes a draft of the release, to look at before it is public. It needs these secrets:
 `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them it builds
 an unsigned APK, which Android does not install, and makes no release.

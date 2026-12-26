@@ -1,5 +1,7 @@
 package com.localmind.app.ui.chat
 
+import com.localmind.app.agent.chatUsage
+import com.localmind.app.agent.WebSearch
 import com.localmind.app.model.strongerModel
 import com.localmind.app.model.seemsTooHard
 import com.localmind.app.model.largestFittingModel
@@ -110,6 +112,7 @@ class ChatViewModel @Inject constructor(
     private val oldChats: OldChats,
     private val searchModel: SearchModel,
     private val memory: Memory,
+    private val web: WebSearch,
     val talk: Talk,
     heat: Heat,
 ) : ViewModel() {
@@ -119,6 +122,14 @@ class ChatViewModel @Inject constructor(
 
     /** Short texts to show once. */
     val notices: Flow<String> = _notices.receiveAsFlow()
+
+    /** What "/usage" shows; null while it is closed. */
+    private val _usage = MutableStateFlow<String?>(null)
+    val usage: StateFlow<String?> = _usage.asStateFlow()
+
+    fun closeUsage() {
+        _usage.value = null
+    }
 
     val query: StateFlow<String> = savedState.getStateFlow(QUERY, "")
 
@@ -218,6 +229,11 @@ class ChatViewModel @Inject constructor(
     /** Does what was chosen after a "/", as far as it concerns the chat. */
     fun run(suggestion: Suggestion, text: String) {
         when (suggestion.command) {
+            Command.USAGE -> viewModelScope.launch {
+                val calls = open.value?.messages.orEmpty().flatMap { it.message.steps }.flatMap { it.calls }
+                _usage.value = chatUsage(calls)
+                web.tavilyUsage()?.let { _usage.value = chatUsage(calls) + "\n\n" + it }
+            }
             Command.BTW -> responder.askAside(openId.value, text)
             Command.FIX -> send("/fix " + text.ifEmpty { context.getString(R.string.fix_default) })
             Command.AGENTS, Command.RESEARCH -> send("/${suggestion.word} $text")

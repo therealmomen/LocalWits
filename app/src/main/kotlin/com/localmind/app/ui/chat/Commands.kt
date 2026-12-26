@@ -53,6 +53,7 @@ enum class Command(val word: String, @StringRes val description: Int, val takesT
     MODEL("model", R.string.command_model),
     SETTINGS("settings", R.string.command_settings),
     EXPORT("export", R.string.command_export),
+    USAGE("usage", R.string.command_usage),
 }
 
 /** Something to choose after "/": a command, or a skill when [command] is null. */

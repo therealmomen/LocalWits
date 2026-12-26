@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.SystemClock
 import com.localmind.app.BuildConfig
 import com.localmind.app.problems.Problems
+import com.localmind.data.agent.OwnSource
 import com.localmind.data.SecretStore
 import com.localmind.data.settings.SettingsRepository
 import com.localmind.mcp.HttpException
@@ -11,6 +12,7 @@ import com.localmind.mcp.exchange
 import com.localmind.mcp.open
 import com.localmind.mcp.sseEvents
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -63,12 +65,15 @@ class WebSearch @Inject constructor(private val secrets: SecretStore, private va
         if (query.isBlank()) throw ToolException("Write what to search for")
         val bytes = AtomicLong()
         val problems = Collections.synchronizedList(mutableListOf<String>())
-        // The first that brings something: a service that the user pays for or has signed in to, and then the free ones.
-        val found = withKey("Tavily", tavilyKey(), problems) { tavily(query, count, it, bytes) }
-            ?: withKey("Brave Search", secrets[BRAVE_KEY], problems) { brave(query, count, it, bytes) }
-            ?: withServer(query, count, problems)
-            ?: (if (settings.agent.first().youSearch) you(query, count, problems, bytes) else null)
-            ?: free(query, count, problems, bytes)
+        val with = settings.agent.first().searchWith
+        suspend fun asked(name: String) = with.isEmpty() || with == name
+        // The chosen one, or with no choice the best that is set up. When it fails, the built-in search answers.
+        val chosen = (if (asked("tavily")) withKey("Tavily", tavilyKey(), problems) { tavily(query, count, it, bytes) } else null)
+            ?: (if (asked("brave")) withKey("Brave Search", secrets[BRAVE_KEY], problems) { brave(query, count, it, bytes) } else null)
+            ?: (if (asked("server")) withServer(query, count, problems) else null)
+            ?: (if (with == "you") you(query, count, problems, bytes) else null)
+        if (chosen == null && with in setOf("tavily", "brave") && secrets[if (with == "brave") BRAVE_KEY else TAVILY_KEY] == null && problems.isEmpty()) problems += "No key is stored for $with"
+        val found = chosen ?: free(query, count, problems, bytes)
         problems.forEach { Problems.add("Web search", it) }
         if (found.hits.isEmpty() && problems.isNotEmpty()) throw ToolException("Nothing was found. ${problems.joinToString(". ")}")
         val results = if (found.hits.isEmpty()) "No results. Search again with other or fewer words." else found.hits.joinToString("\n\n") { "${it.title}\n${it.url}\n${it.text}".trim() }
@@ -119,6 +124,19 @@ class WebSearch @Inject constructor(private val secrets: SecretStore, private va
             Uri.parse(server.url).getQueryParameter("tavilyApiKey")
                 ?: secrets[server.secret]?.let { Json.parseToJsonElement(it)["Authorization"] as? JsonPrimitive }?.content?.removePrefix("Bearer ")
         }
+
+    /** The credits of the Tavily key, which Tavily tells for free; null without a key. */
+    suspend fun tavilyUsage(): String? {
+        val key = tavilyKey() ?: return null
+        return try {
+            withTimeoutOrNull(TIMEOUT_MILLIS) { tavilyCredits(ask("https://api.tavily.com/usage", mapOf("Authorization" to "Bearer $key"), null, AtomicLong())) }
+                ?: "Tavily did not answer"
+        } catch (e: IOException) {
+            "Tavily: ${e.message?.take(120)}"
+        } catch (e: SerializationException) {
+            "Tavily: the answer cannot be read"
+        }
+    }
 
     private suspend fun tavily(query: String, count: Int, key: String, bytes: AtomicLong): List<WebHit> {
         val body = buildJsonObject {
@@ -209,15 +227,40 @@ class WebSearch @Inject constructor(private val secrets: SecretStore, private va
 
     private suspend fun free(query: String, count: Int, problems: MutableList<String>, bytes: AtomicLong): Found = coroutineScope {
         val options = settings.agent.first()
-        val sources = WebSource.entries.filter { it.name !in options.searchWithout }
-        if (sources.isEmpty()) {
-            problems += "All sources are switched off on the Agents page"
-            return@coroutineScope Found(emptyList(), "no source")
-        }
-        val key = "$sources ${options.searchReadsPage} $count ${query.trim().lowercase()}"
+        // A search with every source switched off could never find anything, so then all are asked.
+        val allowed = WebSource.entries.filter { it.name !in options.searchWithout }.ifEmpty { WebSource.entries }
+        val sources = allowed.filter { it.topic?.containsMatchIn(query) != false }
+        val key = "${options.searchWithout} ${options.ownSources} $sources ${options.searchReadsPage} $count ${query.trim().lowercase()}"
         synchronized(recent) { recent[key] }?.let { (at, found) -> if (SystemClock.elapsedRealtime() - at < KEPT_MILLIS) return@coroutineScope found }
         val language = wikipediaLanguage(query, Locale.getDefault())
         val arriving = Channel<Pair<WebSource, List<WebHit>>>(Channel.UNLIMITED)
+        val own = options.ownSources.map { source ->
+            async {
+                try {
+                    withTimeoutOrNull(PAGE_MILLIS) { own(source, query, bytes) }.orEmpty()
+                } catch (e: IOException) {
+                    problems += "${source.name}: ${e.message?.take(120)}"
+                    emptyList()
+                } catch (e: SerializationException) {
+                    problems += "${source.name}: the answer cannot be read"
+                    emptyList()
+                } catch (e: IllegalArgumentException) {
+                    problems += "${source.name}: the address is not valid"
+                    emptyList()
+                }
+            }
+        }
+        val live = async {
+            try {
+                withTimeoutOrNull(PAGE_MILLIS) {
+                    val json: suspend (String) -> JsonElement = { ask(it, emptyMap(), null, bytes, FEED_BYTES) }
+                    liveHits(query, options.searchWithout, json) + moreHits(query, options.searchWithout, { fetch(it, emptyMap(), null, bytes, FEED_BYTES) }, json)
+                }.orEmpty()
+            } catch (e: IOException) {
+                problems += "Live data: ${e.message?.take(120)}"
+                emptyList()
+            }
+        }
         val asking = sources.map { source ->
             launch {
                 val hits = try {
@@ -241,8 +284,12 @@ class WebSearch @Inject constructor(private val secrets: SecretStore, private va
         asking.forEach { it.cancel() }
         if (answers.isEmpty() && problems.isEmpty()) problems += "The sources did not answer in time"
         val excerpts = merged(query, answers, count).map { it.copy(title = plainText(it.title), text = plainText(it.text).short()) }
-        val hits = if (options.searchReadsPage) withPage(query, excerpts, bytes) else excerpts
-        val found = Found(hits, answers.filterValues { it.isNotEmpty() }.keys.joinToString { it.title }.ifEmpty { "no source" })
+        val mine = own.map { it.await() }
+        val now = mine.flatten() + live.await()
+        // A measured value needs no page to be read.
+        val hits = (now + if (options.searchReadsPage && now.isEmpty()) withPage(query, excerpts, bytes) else excerpts).take(count)
+        val names = answers.filterValues { it.isNotEmpty() }.keys.map { it.title } + options.ownSources.filterIndexed { i, _ -> mine[i].isNotEmpty() }.map { it.name } + (now - mine.flatten().toSet()).map { it.title }
+        val found = Found(hits, names.joinToString().ifEmpty { "no source" })
         if (hits.isNotEmpty()) synchronized(recent) { recent[key] = SystemClock.elapsedRealtime() to found }
         found
     }
@@ -261,13 +308,33 @@ class WebSearch @Inject constructor(private val secrets: SecretStore, private va
         }
     }
 
+    /** A feed, a JSON answer such as SearXNG gives, or a page. */
+    private suspend fun own(source: OwnSource, query: String, bytes: AtomicLong): List<WebHit> {
+        val text = fetch(ownAddress(source.url, query), mapOf("Accept" to "*/*"), null, bytes, OWN_BYTES).trimStart()
+        val searched = "{q}" in source.url
+        val hits = when {
+            text.startsWith("{") || text.startsWith("[") -> {
+                val results = Json.parseToJsonElement(text)["results"].objects()
+                results.map { WebHit(it.string("title"), it.string("url"), it.string("content")) }
+                    .ifEmpty { listOf(WebHit(source.name, source.url, text)) }
+            }
+            "<rss" in text.take(600) || "<feed" in text.take(600) -> feedHits(text).let { if (searched) it else aboutQuery(it, query) }
+            else -> listOf(WebHit(source.name, ownAddress(source.url, query), pageText(text))).let { if (searched) it else aboutQuery(it, query) }
+        }
+        return hits.take(3).map { it.copy(text = plainText(it.text).short()) }
+    }
+
     /** Counts what arrives, as it comes over the line. */
-    private suspend fun ask(url: String, headers: Map<String, String>, body: String?, bytes: AtomicLong, limit: Long = Long.MAX_VALUE): JsonElement {
+    private suspend fun fetch(url: String, headers: Map<String, String>, body: String?, bytes: AtomicLong, limit: Long): String {
         val all = mapOf("Accept" to "application/json", "Accept-Encoding" to "gzip", "User-Agent" to USER_AGENT) + headers
-        val text = open(url, if (body == null) "GET" else "POST", all, 20_000).exchange(body?.encodeToByteArray()) { http ->
+        return open(url, if (body == null) "GET" else "POST", all, 20_000).exchange(body?.encodeToByteArray()) { http ->
             val counted = Counted(http.inputStream, bytes, limit)
             (if (http.contentEncoding.equals("gzip", ignoreCase = true)) GZIPInputStream(counted) else counted).use { it.readBytes().decodeToString() }
         }
+    }
+
+    private suspend fun ask(url: String, headers: Map<String, String>, body: String?, bytes: AtomicLong, limit: Long = Long.MAX_VALUE): JsonElement {
+        val text = fetch(url, headers, body, bytes, limit)
         return try {
             // MCP servers may answer with a stream of events.
             Json.parseToJsonElement(if (text.startsWith("event:") || text.startsWith("data:")) text.byteInputStream().sseEvents().last().data else text)
@@ -307,6 +374,9 @@ class WebSearch @Inject constructor(private val secrets: SecretStore, private va
         /** Of one free source. A single entry with a huge description took 36 KB. */
         private const val MOST_BYTES = 16_000L
         private const val MOST_CHARS = 600
+        /** Of a feed or a live value. */
+        private const val FEED_BYTES = 40_000L
+        private const val OWN_BYTES = 300_000L
 
         /** Wikipedia wants to know whom to tell when a program causes trouble. */
         private val USER_AGENT = "LocalWits/${BuildConfig.VERSION_NAME} (${if (BuildConfig.DEBUG) "Android app; test" else "https://github.com/therealmomen/LocalWits"})"

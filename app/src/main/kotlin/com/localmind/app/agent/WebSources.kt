@@ -32,6 +32,8 @@ internal enum class WebSource(
     val leastWords: Double,
     /** Between two requests. */
     val pauseMillis: Long,
+    /** Asked only about such questions, to save internet; null for all. */
+    val topic: Regex? = null,
 ) {
     MWMBL("Mwmbl", 1.0, 0.5, 1_100) {
         override fun address(query: String, language: String) = "https://api.mwmbl.org/api/v2/search/?q=${encoded(query)}"
@@ -51,6 +53,75 @@ internal enum class WebSource(
         override fun address(query: String, language: String) = "https://api.github.com/search/repositories?q=${encoded(query)}&per_page=3"
 
         override fun read(answer: JsonElement, language: String) = answer["items"].objects().map { WebHit(it.string("full_name"), it.string("html_url"), it.string("description")) }
+    },
+    HACKER_NEWS("Hacker News", 0.7, 0.6, 1_000, Regex("(?i)\\b(tech|news|latest|new|release[ds]?|launch\\w*|announc\\w*|ai|app|software|android|apple|google|linux|startup)\\b")) {
+        override fun address(query: String, language: String) =
+            "https://hn.algolia.com/api/v1/search?query=${encoded(mainWords(query))}&tags=story&numericFilters=created_at_i%3E${System.currentTimeMillis() / 1000 - 31_536_000}&hitsPerPage=5&attributesToHighlight=&attributesToRetrieve=title,url,created_at,points,objectID"
+
+        override fun read(answer: JsonElement, language: String) = answer["hits"].objects().map {
+            val url = it.string("url").ifEmpty { "https://news.ycombinator.com/item?id=${it.string("objectID")}" }
+            WebHit(it.string("title"), url, "${it.string("title")}. Posted ${it.string("created_at").take(10)}.")
+        }
+    },
+    STACK_OVERFLOW("Stack Overflow", 0.6, 0.6, 2_000, Regex("(?i)\\b(error|exception|code|kotlin|java|python|javascript|gradle|sql|git|bash|function|compile\\w*|crash\\w*)\\b")) {
+        override fun address(query: String, language: String) =
+            "https://api.stackexchange.com/2.3/search/excerpts?order=desc&sort=relevance&q=${encoded(mainWords(query))}&site=stackoverflow&pagesize=3"
+
+        override fun read(answer: JsonElement, language: String) = answer["items"].objects().map {
+            WebHit(it.string("title"), "https://stackoverflow.com/q/${it.string("question_id")}", it.string("excerpt").ifEmpty { it.string("body") })
+        }
+    },
+    BOOKS("Open Library", 0.6, 0.5, 1_000, Regex("(?i)\\b(books?|novels?|author|wrote|isbn)\\b|كتاب|رواية|مؤلف")) {
+        override fun address(query: String, language: String) =
+            "https://openlibrary.org/search.json?q=${encoded(mainWords(query).replace(Regex("(?i)\\b(books?|novels?|author|wrote)\\b"), "").trim())}&limit=3&fields=key,title,author_name,first_publish_year"
+
+        override fun read(answer: JsonElement, language: String) = answer["docs"].objects().map {
+            val authors = (it["author_name"] as? JsonArray).orEmpty().joinToString { name -> (name as? JsonPrimitive)?.contentOrNull.orEmpty() }
+            WebHit(it.string("title"), "https://openlibrary.org${it.string("key")}", "${it.string("title")}, a book by $authors, first published ${it.string("first_publish_year")}.")
+        }
+    },
+    CROSSREF("Crossref", 0.5, 0.6, 1_000, Regex("(?i)\\b(study|studies|research|paper|journal|scien\\w*)\\b|دراسة|بحث علمي")) {
+        override fun address(query: String, language: String) = "https://api.crossref.org/works?query=${encoded(mainWords(query))}&rows=3&select=title,URL,abstract"
+
+        override fun read(answer: JsonElement, language: String) = answer["message"]["items"].objects().map {
+            WebHit(((it["title"] as? JsonArray)?.firstOrNull() as? JsonPrimitive)?.contentOrNull.orEmpty(), it.string("URL"), it.string("abstract"))
+        }
+    },
+    PREPRINTS("Europe PMC preprints", 0.5, 0.5, 1_000, Regex("(?i)\\b(preprints?|biorxiv|medrxiv|arxiv|study|studies|research)\\b|دراسة")) {
+        override fun address(query: String, language: String) = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&pageSize=3&resultType=lite&query=" +
+            encoded(mainWords(query).replace(Regex("(?i)\\b(preprints?|biorxiv|medrxiv|arxiv|study|studies|research)\\b"), "").trim() + " AND SRC:PPR")
+
+        override fun read(answer: JsonElement, language: String) = answer["resultList"]["result"].objects().map {
+            WebHit(it.string("title"), "https://europepmc.org/article/PPR/${it.string("id")}", "${it.string("title")} ${it.string("authorString").take(120)}. Preprint, not peer reviewed, ${it.string("firstPublicationDate")}.")
+        }
+    },
+    QUESTIONS("Stack Exchange", 0.6, 0.5, 2_000, Regex("(?i)\\b(cook\\w*|recipe|bake|boil|fry|repair|fix|drill|paint\\w*|garden\\w*|plants?|travel|visa|flight|physics|math\\w*|pet|dog|cat|bike|car)\\b|طبخ|وصفة|سفر|تأشيرة")) {
+        override fun address(query: String, language: String): String {
+            val words = query.lowercase()
+            val site = SITES.entries.firstOrNull { (pattern, _) -> pattern.containsMatchIn(words) }?.value ?: "cooking"
+            return "https://api.stackexchange.com/2.3/search/excerpts?order=desc&sort=relevance&q=${encoded(mainWords(query))}&site=$site&pagesize=3"
+        }
+
+        override fun read(answer: JsonElement, language: String) = answer["items"].objects().map {
+            WebHit(it.string("title"), "https://stackexchange.com/search?q=${encoded(it.string("title"))}", it.string("excerpt").ifEmpty { it.string("body") })
+        }
+    },
+    PLACES("OpenStreetMap", 1.0, 0.0, 1_100, Regex("(?i)\\b(where is|near|nearest|address of|restaurants?|cafes?|pharmacy|pharmacies|hospital|hotel|museum|station|airport|bank)\\b|أين|مطعم|صيدلية|مستشفى|فندق")) {
+        override fun address(query: String, language: String) = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=4&q=" +
+            encoded(query.replace(Regex("(?i)\\b(where is|where|is|the|nearest|near|address of|find|a|an)\\b|أين|[?؟]"), " ").replace(Regex("\\s+"), " ").trim())
+
+        override fun read(answer: JsonElement, language: String) = answer.objects().map {
+            val name = it.string("name").ifEmpty { it.string("type") }
+            WebHit(name, "https://www.openstreetmap.org/${it.string("osm_type")}/${it.string("osm_id")}", "$name (${it.string("type")}): ${it.string("display_name")}. © OpenStreetMap contributors.")
+        }
+    },
+    DICTIONARY("Wiktionary", 1.0, 0.0, 0, Regex("(?i)\\b(define|definition|meaning of|what does .+ mean)\\b|معنى")) {
+        override fun address(query: String, language: String) = "https://en.wiktionary.org/api/rest_v1/page/definition/${encoded(definedWord(query))}"
+
+        override fun read(answer: JsonElement, language: String) = (answer as? JsonObject)?.values.orEmpty().flatMap { it.objects() }.take(3).map {
+            val meanings = it["definitions"].objects().map { meaning -> plainText(meaning.string("definition")) }.filter { text -> text.isNotBlank() }.take(3)
+            WebHit("${it.string("language")}, ${it.string("partOfSpeech")}", "https://en.wiktionary.org/", meanings.joinToString(" "))
+        }
     };
 
     /** It has something about most things. */
@@ -59,6 +130,14 @@ internal enum class WebSource(
     abstract fun address(query: String, language: String): String
     abstract fun read(answer: JsonElement, language: String): List<WebHit>
 }
+
+private val SITES = linkedMapOf(
+    Regex("\\b(travel|visa|flight)\\b|سفر|تأشيرة") to "travel", Regex("\\b(repair|fix|drill|paint\\w*)\\b") to "diy", Regex("\\b(garden\\w*|plants?)\\b") to "gardening",
+    Regex("\\bphysics\\b") to "physics", Regex("\\bmath") to "math", Regex("\\b(pet|dog|cat)\\b") to "pets", Regex("\\bbike\\b") to "bicycles", Regex("\\bcar\\b") to "mechanics",
+)
+
+/** The word that is asked about. */
+internal fun definedWord(query: String) = query.lowercase().replace(Regex("\\b(what|does|do|is|the|a|an|define|definition|meaning|mean|of|word)\\b|معنى|كلمة|ما|[?؟\"']"), " ").trim().replace(Regex("\\s+"), "_")
 
 private fun encoded(text: String) = URLEncoder.encode(text, "UTF-8")
 internal operator fun JsonElement?.get(key: String): JsonElement? = (this as? JsonObject)?.get(key)
