@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1
+
+- Models no longer doubt, or want to search the web for, what you told them
+
 ## 0.16.0
 
 - /usage shows the tool calls of a chat and the credits of your Tavily key

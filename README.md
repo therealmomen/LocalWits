@@ -145,7 +145,7 @@ This needs the Android SDK with platform 37.2, NDK 30.0.16248370 and CMake 3.31.
 
 ### Releases
 
-Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.16.0`. The
+Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.16.1`. The
 workflow tests, builds and signs the APK and makes a draft of the release, to look at before it is public. It needs these secrets:
 `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them it builds
 an unsigned APK, which Android does not install, and makes no release.

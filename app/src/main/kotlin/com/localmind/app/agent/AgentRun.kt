@@ -285,9 +285,9 @@ fun List<AgentStep>.toPrompt(): List<PromptMessage> = flatMap { step ->
 }
 
 /** Small models are sure of what they make up. This wording made Qwen3.5 0.8B search for facts, and mostly not for small talk. */
-internal const val FACTS = " Don't trust memory for facts: call web_search first, for the newest. If you couldn't check, say so. " +
-    "No search for greetings, feelings, opinions, stories, jokes or sums."
-internal const val FACTS_WITHOUT_WEB = " No web access now and your memory may be old: say so when you state a fact."
+internal const val FACTS = " Your training knowledge of the world may be old or wrong: call web_search before stating a fact about it, and look for the newest. If you couldn't check, say so. " +
+    "What the user told you, in this chat or in saved memories, is true: use it without searching. No search for greetings, feelings, opinions, stories, jokes or sums."
+internal const val FACTS_WITHOUT_WEB = " No web access now and your training knowledge may be old: say so when you state a fact about the world."
 
 /** Said by the app: small models answer from memory after a failed search, as if they had checked. */
 internal fun withDoubt(answer: String, steps: List<AgentStep>): String {
