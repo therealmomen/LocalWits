@@ -3,7 +3,7 @@ package com.localmind.app.code
 import android.content.Context
 import com.localmind.app.R
 import com.localmind.app.agent.AgentTool
-import com.localmind.app.agent.ShellService
+import com.localmind.app.agent.TIMED_OUT
 import com.localmind.app.agent.ToolException
 import com.localmind.app.agent.ToolOutput
 import com.localmind.app.agent.number
@@ -99,7 +99,7 @@ internal fun codeTools(context: Context, projects: Projects, project: Project): 
             val (code, output) = runInterruptible(Dispatchers.IO) { runProcess(it.text("command"), project.folder, seconds) }
             when (code) {
                 0 -> ToolOutput(output.trimEnd().ifEmpty { "Done, without any output" })
-                ShellService.TIMED_OUT -> throw ToolException("The command took longer than $seconds seconds and was ended. Output: $output")
+                TIMED_OUT -> throw ToolException("The command took longer than $seconds seconds and was ended. Output: $output")
                 else -> throw ToolException("Exit code $code: ${output.trimEnd()}")
             }
         },

@@ -192,7 +192,7 @@ private fun Shizuku(agent: AgentSettings, state: ShizukuState, viewModel: Agents
     if (!agent.shizuku) return
     val (text, button) = when (state) {
         ShizukuState.NOT_INSTALLED -> R.string.shizuku_missing to R.string.shizuku_get
-        ShizukuState.NOT_RUNNING -> R.string.shizuku_stopped to R.string.shizuku_help
+        ShizukuState.NOT_RUNNING -> R.string.shizuku_stopped to R.string.shizuku_open
         ShizukuState.NO_PERMISSION -> R.string.shizuku_refused to R.string.shizuku_ask
         ShizukuState.READY -> R.string.shizuku_ready to null
     }
@@ -203,7 +203,7 @@ private fun Shizuku(agent: AgentSettings, state: ShizukuState, viewModel: Agents
                 onClick = {
                     when (state) {
                         ShizukuState.NOT_INSTALLED -> links.openUri("https://shizuku.rikka.app/download/")
-                        ShizukuState.NOT_RUNNING -> links.openUri("https://shizuku.rikka.app/guide/setup/")
+                        ShizukuState.NOT_RUNNING -> if (!viewModel.openShizuku()) links.openUri("https://shizuku.rikka.app/guide/setup/")
                         else -> viewModel.askShizuku()
                     }
                 },

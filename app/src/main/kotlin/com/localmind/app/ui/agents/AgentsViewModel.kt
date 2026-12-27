@@ -233,6 +233,7 @@ class AgentsViewModel @Inject constructor(
 
     fun refreshShizuku() = shell.refresh()
     fun askShizuku() = shell.requestPermission()
+    fun openShizuku(): Boolean = shell.openApp()
 
     fun headersOf(server: McpServer): Map<String, String> = servers.headersOf(server)
     fun remove(server: McpServer) = servers.remove(server)

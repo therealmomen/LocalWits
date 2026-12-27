@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.1
+
+- Phone tools with Shizuku work on phones where its helper service crashed, such as with HyperOS
+- Clearer messages when Shizuku is not ready, and a button that opens it
+
 ## 0.17.0
 
 - A “Search the web” button in the + menu makes the model search for the next message. Without it, chats do not search

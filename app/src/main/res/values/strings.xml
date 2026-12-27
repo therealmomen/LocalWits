@@ -507,7 +507,8 @@
     <string name="shizuku_body">Lets the model run commands, use other apps and change settings, without root</string>
     <string name="shizuku_missing">Shizuku is not installed.</string>
     <string name="shizuku_get">Get it</string>
-    <string name="shizuku_stopped">Shizuku is not running. It has to be started again after each restart of the phone.</string>
+    <string name="shizuku_stopped">Shizuku is not running. Open Shizuku and start its service here, then return. It has to be started again after each restart of the phone.</string>
+    <string name="shizuku_open">Open Shizuku</string>
     <string name="shizuku_help">How to</string>
     <string name="shizuku_refused">Shizuku does not allow LocalWits yet.</string>
     <string name="shizuku_ask">Allow</string>

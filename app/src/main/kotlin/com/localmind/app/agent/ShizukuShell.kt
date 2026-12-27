@@ -1,60 +1,42 @@
 package com.localmind.app.agent
 
-import android.content.ComponentName
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.ServiceConnection
+import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.IBinder
-import android.os.RemoteException
-import com.localmind.app.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
 import rikka.shizuku.Shizuku
+import rikka.shizuku.ShizukuRemoteProcess
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 enum class ShizukuState { NOT_INSTALLED, NOT_RUNNING, NO_PERMISSION, READY }
 
+/** What the model is told when Shizuku cannot be used. */
+internal fun shizukuErrorMessage(state: ShizukuState): String = when (state) {
+    ShizukuState.NOT_INSTALLED -> "Shizuku is not installed. Tell the user. Do not retry this tool."
+    ShizukuState.NOT_RUNNING -> "Shizuku is not running. Tell the user to open the Shizuku app and start the service, then ask again. Do not retry this tool."
+    ShizukuState.NO_PERMISSION -> "Shizuku is running, but LocalWits has no permission. Tell the user to allow LocalWits in Shizuku. Do not retry this tool."
+    ShizukuState.READY -> "Shizuku is running but could not run the command. Tell the user; do not retry immediately."
+}
+
 /** Runs shell commands with the rights of ADB, through the app Shizuku. */
 @Singleton
 class ShizukuShell @Inject constructor(@param:ApplicationContext private val context: Context) {
     private val _state = MutableStateFlow(ShizukuState.NOT_RUNNING)
-    private val binding = Mutex()
-
-    @Volatile
-    private var service: IShellService? = null
-    private var arriving = CompletableDeferred<IShellService>()
-
     val state: StateFlow<ShizukuState> = _state.asStateFlow()
-
-    private val arguments = Shizuku.UserServiceArgs(ComponentName(context, ShellService::class.java))
-        .daemon(false).processNameSuffix("shell").debuggable(BuildConfig.DEBUG).version(BuildConfig.VERSION_CODE)
-
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName, binder: IBinder?) {
-            val connected = binder?.takeIf { it.pingBinder() }?.let(IShellService.Stub::asInterface) ?: return
-            service = connected
-            arriving.complete(connected)
-        }
-
-        override fun onServiceDisconnected(name: ComponentName) {
-            service = null
-        }
-    }
 
     init {
         Shizuku.addBinderReceivedListenerSticky { refresh() }
         Shizuku.addBinderDeadListener {
-            service = null
             refresh()
         }
         Shizuku.addRequestPermissionResultListener { _, _ -> refresh() }
@@ -62,11 +44,16 @@ class ShizukuShell @Inject constructor(@param:ApplicationContext private val con
     }
 
     fun refresh() {
-        _state.value = when {
-            !installed() -> ShizukuState.NOT_INSTALLED
-            !Shizuku.pingBinder() -> ShizukuState.NOT_RUNNING
-            Shizuku.isPreV11() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED -> ShizukuState.NO_PERMISSION
-            else -> ShizukuState.READY
+        _state.value = try {
+            when {
+                !installed() -> ShizukuState.NOT_INSTALLED
+                !Shizuku.pingBinder() -> ShizukuState.NOT_RUNNING
+                Shizuku.isPreV11() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED -> ShizukuState.NO_PERMISSION
+                else -> ShizukuState.READY
+            }
+        } catch (_: RuntimeException) {
+            // A dying Shizuku binder (IllegalStateException, or a wrapped RemoteException) reads as not running.
+            ShizukuState.NOT_RUNNING
         }
     }
 
@@ -79,38 +66,60 @@ class ShizukuShell @Inject constructor(@param:ApplicationContext private val con
 
     /** Shizuku asks the user. */
     fun requestPermission() {
-        if (state.value == ShizukuState.NO_PERMISSION && !Shizuku.isPreV11()) Shizuku.requestPermission(1)
+        refresh()
+        if (state.value != ShizukuState.NO_PERMISSION || Shizuku.isPreV11()) return
+        try {
+            Shizuku.requestPermission(1)
+        } catch (_: RuntimeException) {
+            refresh()
+        }
+    }
+
+    /** True when the Shizuku app was opened. */
+    fun openApp(): Boolean {
+        val intent = context.packageManager.getLaunchIntentForPackage(PACKAGE) ?: return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalStateException) {
+            false
+        }
     }
 
     /** Returns the output of a command, and its exit code when that is not 0. Throws [ToolException]. */
     suspend fun run(command: String, timeoutSeconds: Int = 30): String {
-        val answer = try {
-            val shell = connected()
-            runInterruptible(Dispatchers.IO) { shell.run(command, timeoutSeconds) }
-        } catch (_: RemoteException) {
-            service = null
-            throw ToolException("Shizuku has stopped")
+        refresh()
+        if (state.value != ShizukuState.READY) throw ToolException(shizukuErrorMessage(state.value))
+        val (code, text) = try {
+            runInterruptible(Dispatchers.IO) { start(command).let { process -> collect(process, timeoutSeconds) { process.waitForTimeout(timeoutSeconds.toLong(), TimeUnit.SECONDS) } } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            refresh()
+            throw ToolException(shizukuErrorMessage(state.value))
         }
-        val code = answer.substringBefore('\n').toIntOrNull() ?: 0
-        val output = answer.substringAfter('\n').trimEnd()
+        val output = text.trimEnd()
         return when (code) {
             0 -> output.ifEmpty { "Done, without any output" }
-            ShellService.TIMED_OUT -> throw ToolException("The command took longer than $timeoutSeconds seconds and was ended. Output: $output")
+            TIMED_OUT -> throw ToolException("The command took longer than $timeoutSeconds seconds and was ended. Output: $output")
             else -> throw ToolException("Exit code $code: $output")
         }
     }
 
-    private suspend fun connected(): IShellService = binding.withLock {
-        service?.takeIf { it.asBinder().pingBinder() }?.let { return it }
-        refresh()
-        if (state.value != ShizukuState.READY) throw ToolException("Shizuku is not running, or does not allow LocalWits to use it")
-        arriving = CompletableDeferred()
-        Shizuku.bindUserService(arguments, connection)
-        try {
-            withTimeout(15_000) { arriving.await() }
-        } catch (_: TimeoutCancellationException) {
-            throw ToolException("Shizuku did not start the service")
-        }
+    /**
+     * Shizuku's direct way to start a command, which it has made private. Its other way, a service in a process of its own,
+     * crashes inside Android on HyperOS before the service is made.
+     */
+    @SuppressLint("RestrictedApi")
+    private fun start(command: String): ShizukuRemoteProcess {
+        val method = Shizuku::class.java.getDeclaredMethod("newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java)
+        method.isAccessible = true
+        return method.invoke(null, arrayOf("sh", "-c", "exec 2>&1\n$command"), null, null) as ShizukuRemoteProcess
     }
 
     companion object {

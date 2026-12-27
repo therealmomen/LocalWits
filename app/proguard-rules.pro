@@ -1,5 +1,5 @@
-# Shizuku starts this class by its name, in a process of its own.
--keep class com.localmind.app.agent.ShellService { <init>(...); }
+# Looked up by name to run a command.
+-keepclassmembers class rikka.shizuku.Shizuku { *** newProcess(...); }
 
 # Leaves out code that is never used, which makes the app smaller, but keeps all names: the source is open, and anyone may compare
 # the app with it. Errors stay readable as well.
