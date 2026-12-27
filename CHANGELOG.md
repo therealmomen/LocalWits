@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+
+- A “Search the web” button in the + menu makes the model search for the next message. Without it, chats do not search
+
 ## 0.16.1
 
 - Models no longer doubt, or want to search the web for, what you told them

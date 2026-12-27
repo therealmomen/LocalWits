@@ -1,5 +1,7 @@
 package com.localmind.app.ui.chat
 
+import com.localmind.app.agent.AppTools
+import com.localmind.app.chat.USE_SEARCH_TOOL
 import com.localmind.app.agent.chatUsage
 import com.localmind.app.agent.WebSearch
 import com.localmind.app.model.strongerModel
@@ -122,6 +124,20 @@ class ChatViewModel @Inject constructor(
 
     /** Short texts to show once. */
     val notices: Flow<String> = _notices.receiveAsFlow()
+
+    /** Whether the search button is pressed for the next message. */
+    val searchNext: StateFlow<Boolean> = savedState.getStateFlow(SEARCH_NEXT, false)
+
+    fun searchNext(on: Boolean) {
+        savedState[SEARCH_NEXT] = on
+        if (!on) return
+        viewModelScope.launch {
+            if (AppTools.WEB_SEARCH in settings.agent.first().disabledTools || settings.options.first().privacy.localOnly) {
+                savedState[SEARCH_NEXT] = false
+                _notices.send(context.getString(R.string.web_search_off))
+            }
+        }
+    }
 
     /** What "/usage" shows; null while it is closed. */
     private val _usage = MutableStateFlow<String?>(null)
@@ -535,7 +551,9 @@ class ChatViewModel @Inject constructor(
         if (content.isEmpty() && files.isEmpty()) return
         _drafts.value = emptyList()
         val target = openId.value
-        send(content, files, target)
+        val search = searchNext.value && !content.startsWith("/")
+        if (search) savedState[SEARCH_NEXT] = false
+        send(if (search) USE_SEARCH_TOOL + content else content, files, target)
     }
 
     private fun send(content: String, files: List<Attachment>, target: Long?) {
@@ -674,6 +692,7 @@ class ChatViewModel @Inject constructor(
     }
 
     private companion object {
+        const val SEARCH_NEXT = "searchNext"
         const val OPEN_ID = "open_id"
         const val PRIVATE = "private"
         const val PROJECT = "project"

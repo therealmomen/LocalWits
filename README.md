@@ -51,7 +51,7 @@ phone, chats work without internet.
   also tech news, programming and other questions and answers, books, papers, preprints, places, a dictionary, news,
   currency rates, coin prices, weather, sports and health. You can switch each off and add your own sources. "Search with"
   picks the built-in search, Tavily, Brave, You.com (may train on what is searched) or an MCP server. `/usage` shows the
-  tool calls of a chat and your Tavily credits.
+  tool calls of a chat and your Tavily credits. In a chat, models search only when you press **+ → Search the web** (or use `/research` or `/agents`); live talk searches as it sees fit.
 - **Code:** projects in which a model writes, runs and repairs code (HTML and JavaScript), with a canvas to review it.
 - **Tokens before you send:** each attached file shows how many tokens it takes, its share of the context.
 - **Privacy switches,** all optional: app lock, local only, private chats,
@@ -145,7 +145,7 @@ This needs the Android SDK with platform 37.2, NDK 30.0.16248370 and CMake 3.31.
 
 ### Releases
 
-Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.16.1`. The
+Set the version in `app/build.gradle.kts`, describe it in [CHANGELOG.md](CHANGELOG.md), and push a tag such as `v0.17.0`. The
 workflow tests, builds and signs the APK and makes a draft of the release, to look at before it is public. It needs these secrets:
 `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them it builds
 an unsigned APK, which Android does not install, and makes no release.

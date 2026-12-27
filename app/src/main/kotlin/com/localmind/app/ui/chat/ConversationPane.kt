@@ -1,5 +1,6 @@
 package com.localmind.app.ui.chat
 
+import androidx.compose.material3.InputChip
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -363,6 +364,16 @@ private fun Composer(conversationId: Long?, writing: Boolean, viewModel: ChatVie
     val startTalk = rememberListen(viewModel, viewModel::startTalk)
 
     val tokens by viewModel.draftTokens.collectAsStateWithLifecycle()
+    val searchNext by viewModel.searchNext.collectAsStateWithLifecycle()
+    if (searchNext) {
+        InputChip(
+            selected = true,
+            onClick = { viewModel.searchNext(false) },
+            label = { Text(stringResource(R.string.search_the_web)) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(18.dp)) },
+        )
+    }
     DraftAttachments(files, preparing, tokens, viewModel::thumbnail, viewModel::detach)
     AttachMenu(adding, { adding = false }, viewModel, onModelSettings) {
         setDraft(it + draft.takeIf { text -> !text.startsWith("/") }.orEmpty())

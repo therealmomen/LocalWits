@@ -60,8 +60,8 @@ class Toolbox @Inject constructor(
     }
 
     /** What the model has to know about its tools. Without [withSkills], skills are not mentioned. */
-    suspend fun instructions(withSkills: Boolean, contextSize: Int, withOwn: Boolean = false): String =
-        listOf((stage?.instructions ?: TOOL_INSTRUCTIONS) + (if (withOwn) OWN_INSTRUCTIONS else "") + facts() + today(), if (withSkills) skills.instructions(agentSettings().withoutWeb(settings.options.first().privacy.localOnly), if (contextSize > 4_096) 300 else 80) else "").filter { it.isNotEmpty() }.joinToString("\n\n")
+    suspend fun instructions(withSkills: Boolean, contextSize: Int, withOwn: Boolean = false, web: Boolean = true): String =
+        listOf((stage?.instructions ?: TOOL_INSTRUCTIONS) + (if (withOwn) OWN_INSTRUCTIONS else "") + (if (web) facts() else FACTS_WITHOUT_WEB) + today(), if (withSkills) skills.instructions(agentSettings().withoutWeb(settings.options.first().privacy.localOnly), if (contextSize > 4_096) 300 else 80) else "").filter { it.isNotEmpty() }.joinToString("\n\n")
 
     /** How far the model may trust its memory. */
     suspend fun facts(): String =

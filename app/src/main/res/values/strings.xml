@@ -1026,4 +1026,6 @@
     <string name="own_source_remove">Remove</string>
     <string name="command_usage">See searches, tool calls and Tavily credits</string>
     <string name="usage_title">Usage</string>
+    <string name="search_the_web">Search the web</string>
+    <string name="web_search_off">Web search is off. Turn it on under Agents, and check “Local only” in Privacy</string>
 </resources>

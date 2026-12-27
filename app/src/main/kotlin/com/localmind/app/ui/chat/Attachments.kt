@@ -137,6 +137,7 @@ internal fun AttachMenu(visible: Boolean, onDismiss: () -> Unit, viewModel: Chat
         // The folder that this chat works in, once there is one.
         if (folder == null) MenuEntry(R.drawable.ic_code, R.string.write_code) { viewModel.showProjects(true) }
         else MenuEntry(R.drawable.ic_folder, R.string.chat_folder, path = folder) { viewModel.showProjects(true) },
+        MenuEntry(R.drawable.ic_search, R.string.search_the_web) { viewModel.searchNext(true) },
         MenuEntry(R.drawable.ic_call_split, R.string.sub_agents) { onCommand("/agents ") },
         MenuEntry(R.drawable.ic_command, R.string.commands) { onCommand("/") },
         MenuEntry(R.drawable.ic_tune, R.string.model_settings) { onModelSettings(model?.id) },

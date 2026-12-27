@@ -106,7 +106,8 @@ data class Aside(
 )
 
 /** Messages that begin like this have to be answered with the help of a tool. The model sees the second text instead. */
-private val withTool = listOf(Triple("/research ", RESEARCH, "Research this: "), Triple("/agents ", RUN_AGENTS, "Use sub-agents for this: "), Triple("/find ", SEARCH_MY_DATA, "Search my documents and earlier chats for this: "),
+private val withTool = listOf(Triple("/research ", RESEARCH, "Research this: "), Triple("/agents ", RUN_AGENTS, "Use sub-agents for this: "), Triple(USE_SEARCH_TOOL, WEB_SEARCH, "Search the web for this, then answer from what you find and name the address: "),
+    Triple("/find ", SEARCH_MY_DATA, "Search my documents and earlier chats for this: "),
     Triple("/fix ", TROUBLESHOOT, "Something is wrong with LocalWits. Read its problems, repair what you can, and explain it to me: "))
 
 /** All that a model on the phone is told in a spoken conversation. Each word here is read before the first answer and takes room from the conversation. */
@@ -332,9 +333,12 @@ class ChatResponder @AssistedInject constructor(
             // About a fifth of the context. In a talk, somebody waits while the model reads.
             val resultLimit = if (live) SPOKEN_RESULT else (contextSize * 3 / 5).coerceIn(1_000, 40_000)
             val sources = mutableListOf<Source>()
+            // A spoken conversation has no button, so it searches as it sees fit.
+            val searches = live || asked == WEB_SEARCH || asked == RESEARCH || asked == RUN_AGENTS
+            val said = whole.filter { it.role == Role.USER }.joinToString("\n") { it.content }
             val tools = if (toolUse == ToolUse.OFF && asked == null) emptyMap() else {
                 val agents = subAgentsTool(context.getString(R.string.tool_run_agents), resultLimit, { agents -> _active.update { it?.copy(agents = agents) } }) { number, task, change ->
-                    subAgent(ready, own, task, number, remembers, cooling, project, change) { totals += it }
+                    subAgent(ready, own, task, number, remembers, cooling, project, searches, change) { totals += it }
                 }
                 val code = project?.let { codeTools(context, projects, it) }.orEmpty()
                 val all = toolbox.tools(question.conversationId, private = thread.temporary, first = code) + (agents.key to agents) + documentTool(documents, contextSize) + transcriber(ready, whole, cooling) { totals += it } +
@@ -345,11 +349,11 @@ class ChatResponder @AssistedInject constructor(
                     val request = GenerationRequest(messages = listOf(PromptMessage(PromptMessage.Role.SYSTEM, task), PromptMessage(PromptMessage.Role.USER, text)), sampling = Sampling(temperature = 0.3f), maxTokens = 400)
                     generate(ready, request) { _, _ -> }.also { totals += it.stats }.content
                 }
-                val full = if (WEB_SEARCH in all && READ_PAGE in all) all + (research.key to research) else all
+                val found = if (WEB_SEARCH in all && READ_PAGE in all) all + (research.key to research) else all
+                val full = if (searches) found else found.filterKeys { it != research.key }.withoutSearching(said)
                 if (planning) full.filterValues { it.harmless } else full
             }
             val forced = tools[asked]
-            val said = whole.filter { it.role == Role.USER }.joinToString("\n") { it.content }
             val used = whole.flatMap { it.steps }.flatMap { it.calls }.map { it.name }.toSet()
             val choice = ToolChoice(tools, said, contextSize, used, choose = !toolbox.agentSettings().allTools, spoken = spoken) // about a third of the context at most
             val specs = choice.specs()
@@ -452,11 +456,12 @@ class ChatResponder @AssistedInject constructor(
 
     /** Works on [task] with an empty context, and returns what came out of it. */
     private suspend fun subAgent(
-        ready: RunnerState.Ready, own: ModelSettings, task: String, number: Int, remembers: Boolean, cooling: Boolean, project: Project?,
+        ready: RunnerState.Ready, own: ModelSettings, task: String, number: Int, remembers: Boolean, cooling: Boolean, project: Project?, searches: Boolean,
         change: (List<AgentStep>, String) -> Unit, count: (GenerationStats) -> Unit,
     ): String {
         val contextSize = ready.info.contextSize
-        val tools = toolbox.tools(private = !remembers, alone = true, first = project?.let { codeTools(context, projects, it) }.orEmpty())
+        val all = toolbox.tools(private = !remembers, alone = true, first = project?.let { codeTools(context, projects, it) }.orEmpty())
+        val tools = if (searches) all else all.withoutSearching(task)
         val choice = ToolChoice(tools, task, contextSize, choose = !toolbox.agentSettings().allTools)
         val specs = choice.specs()
         val base = request(ready, emptyList(), own, specs, remembers, code = project?.takeIf { specs.isNotEmpty() }?.let { codeInstructions(it, planning = false, contextSize / 2) }.orEmpty(), task = task)
@@ -505,7 +510,7 @@ class ChatResponder @AssistedInject constructor(
     }
 
     private suspend fun request(ready: RunnerState.Ready, history: List<Message>, settings: ModelSettings, tools: List<ToolSpec>, remembers: Boolean, summary: String = "", code: String = "", task: String = "", live: Boolean = false): GenerationRequest {
-        val instructions = if (live) LIVE_TALK + toolbox.facts() + toolbox.today() else if (tools.isEmpty()) "" else toolbox.instructions(withSkills = tools.any { it.name == "load_skill" }, ready.info.contextSize, withOwn = tools.any { it.name == SEARCH_MY_DATA })
+        val instructions = if (live) LIVE_TALK + toolbox.facts() + toolbox.today() else if (tools.isEmpty()) "" else toolbox.instructions(withSkills = tools.any { it.name == "load_skill" }, ready.info.contextSize, withOwn = tools.any { it.name == SEARCH_MY_DATA }, web = tools.any { it.name == WEB_SEARCH })
         val known = memory(history.lastOrNull { it.role == Role.USER }?.content ?: task, remembers, ready.info.contextSize)
         val all = history.flatMap { it.steps.toPrompt() + listOfNotNull(toPrompt(it, ready.info.senses, ready.info.contextSize)) }
         val last = all.indexOfLast { it.role == PromptMessage.Role.USER }
@@ -530,12 +535,12 @@ class ChatResponder @AssistedInject constructor(
     suspend fun instructionTokens(own: ModelSettings, private: Boolean, projectId: String?, contextSize: Int): Int {
         val project = projectId?.let(projects::open)
         val specs = if (own.toolUse == ToolUse.OFF) emptyList() else {
-            ToolChoice(toolbox.tools(private = private, first = project?.let { codeTools(context, projects, it) }.orEmpty()), "", contextSize, choose = !toolbox.agentSettings().allTools).specs()
+            ToolChoice(toolbox.tools(private = private, first = project?.let { codeTools(context, projects, it) }.orEmpty()).withoutSearching(""), "", contextSize, choose = !toolbox.agentSettings().allTools).specs()
         }
         val texts = specs.flatMap { listOf(it.name, it.description, it.parameters) } + listOf(
             own.systemPrompt.orEmpty(),
             memoryText(memory("", !private, contextSize)),
-            if (specs.isEmpty()) "" else toolbox.instructions(withSkills = specs.any { it.name == "load_skill" }, contextSize, withOwn = specs.any { it.name == SEARCH_MY_DATA }),
+            if (specs.isEmpty()) "" else toolbox.instructions(withSkills = specs.any { it.name == "load_skill" }, contextSize, withOwn = specs.any { it.name == SEARCH_MY_DATA }, web = false),
             project?.takeIf { specs.isNotEmpty() }?.let { codeInstructions(it, planning = false, contextSize) }.orEmpty(),
         )
         return texts.sumOf(::estimateTokens)
